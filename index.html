@@ -43,11 +43,7 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
       width: 46px;
       height: 46px;
@@ -166,15 +162,18 @@
       <h2 style="margin:0 0 10px;font-size:1rem;">Publicar preço (exige GPS no Brasil)</h2>
       <form id="offer-form" class="grid-2">
         <div>
-          <label for="corte">Corte</label>
-          <select id="corte" required>
-            <option value="Patinho">Patinho</option>
-            <option value="Acém">Acém</option>
-            <option value="Contrafilé">Contrafilé</option>
-            <option value="Picanha">Picanha</option>
-            <option value="Frango (peito)">Frango (peito)</option>
-            <option value="Costela bovina">Costela bovina</option>
+          <label for="especie">Espécie / Tipo de carne</label>
+          <select id="especie" required>
+            <option value="Bovina">Bovina</option>
+            <option value="Suína">Suína</option>
+            <option value="Frango">Frango</option>
+            <option value="Peru">Peru</option>
+            <option value="Peixe">Peixe</option>
           </select>
+        </div>
+        <div>
+          <label for="corte">Corte</label>
+          <select id="corte" required></select>
         </div>
         <div>
           <label for="preco">Preço por kg (R$)</label>
@@ -184,7 +183,7 @@
           <label for="uf">Estado (UF)</label>
           <input id="uf" maxlength="2" placeholder="Ex.: RJ" required />
         </div>
-        <div>
+        <div style="grid-column: 1 / -1;">
           <label for="local">Estabelecimento / Bairro</label>
           <input id="local" placeholder="Ex.: Açougue do Bairro" required />
         </div>
@@ -201,7 +200,15 @@
       <div class="row" style="justify-content:space-between;margin-bottom:10px;">
         <h2 style="margin:0;font-size:1rem;">Ofertas recentes</h2>
         <div class="row">
-          <input id="filtro-uf" placeholder="Filtrar UF" maxlength="2" style="width:95px;" />
+          <select id="filtro-especie" style="width:130px;">
+            <option value="">Todas espécies</option>
+            <option value="Bovina">Bovina</option>
+            <option value="Suína">Suína</option>
+            <option value="Frango">Frango</option>
+            <option value="Peru">Peru</option>
+            <option value="Peixe">Peixe</option>
+          </select>
+          <input id="filtro-uf" placeholder="UF" maxlength="2" style="width:76px;" />
           <button type="button" id="btn-refresh">Atualizar</button>
         </div>
       </div>
@@ -246,19 +253,45 @@
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
+    const CORTES_POR_ESPECIE = {
+      Bovina: [
+        'Patinho', 'Acém', 'Contrafilé', 'Picanha', 'Alcatra', 'Maminha',
+        'Fraldinha', 'Coxão mole', 'Coxão duro', 'Lagarto', 'Músculo',
+        'Costela bovina', 'Cupim', 'Filé mignon', 'Capa de filé', 'Paleta', 'Ponta de agulha'
+      ],
+      Suína: [
+        'Lombo suíno', 'Pernil (com osso)', 'Pernil (sem osso)', 'Costelinha suína',
+        'Bisteca suína', 'Copa lombo', 'Panceta', 'Pá / Paleta suína',
+        'Joelho de porco', 'Pé / Mão suína', 'Linguiça frescal'
+      ],
+      Frango: [
+        'Frango inteiro', 'Peito de frango (com osso)', 'Filé de peito (SAS)',
+        'Coxa e sobrecoxa', 'Coxa', 'Sobrecoxa', 'Asa / Tulipa',
+        'Meio da asa', 'Coração de frango', 'Moela', 'Pé / Dorso de frango'
+      ],
+      Peru: [
+        'Peru inteiro', 'Peito de peru', 'Filé de peru', 'Sobrecoxa de peru',
+        'Coxa de peru', 'Asa de peru', 'Linguiça de peru'
+      ],
+      Peixe: [
+        'Tilápia (filé)', 'Tilápia (inteira)', 'Salmão', 'Merluza',
+        'Pescada', 'Corvina', 'Sardinha', 'Cação', 'Dourado', 'Bacalhau', 'Tambaqui'
+      ]
+    };
+
     const SUPABASE_URL = 'https://hmlygodrxhixqmpwshsn.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhtbHlnb2RyeGhpeHFtcHdzaHNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY0MzE2MDAsImV4cCI6MjA4MjAwNzYwMH0.jdu324MA';
+    const SUPABASE_ANON_KEY = 'sb_publishable_MFQDMSBnWfFaMmHc9WkPvQ_jdu324MA';
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const state = {
-      user: null,
-      profile: null,
-      gps: null,
-      offers: []
-    };
-
+    const state = { user: null, profile: null, gps: null, offers: [] };
     const $ = (id) => document.getElementById(id);
+
+    function populateCortes() {
+      const especie = $('especie').value;
+      const cortes = CORTES_POR_ESPECIE[especie] || [];
+      $('corte').innerHTML = cortes.map((c) => `<option value="${c}">${c}</option>`).join('');
+    }
 
     function setMsg(id, text, type = '') {
       const el = $(id);
@@ -268,26 +301,17 @@
 
     function updateNetBadge() {
       const el = $('badge-net');
-      if (navigator.onLine) {
-        el.textContent = 'Online';
-        el.className = 'badge ok';
-      } else {
-        el.textContent = 'Offline';
-        el.className = 'badge warn';
-      }
+      el.textContent = navigator.onLine ? 'Online' : 'Offline';
+      el.className = navigator.onLine ? 'badge ok' : 'badge warn';
     }
 
     async function loadProfile(userId) {
-      if (!userId) {
-        state.profile = null;
-        return;
-      }
+      if (!userId) { state.profile = null; return; }
       const { data } = await supabase
         .from('perfis')
         .select('id, nome, reputacao_media, total_avaliacoes')
         .eq('id', userId)
         .maybeSingle();
-
       state.profile = data || null;
     }
 
@@ -306,11 +330,14 @@
 
     function renderOffers() {
       const ufFilter = $('filtro-uf').value.trim().toUpperCase();
+      const espFilter = $('filtro-especie').value;
       const now = Date.now();
+
       const valid = state.offers.filter((o) => {
         const notExpired = !o.expira_em || new Date(o.expira_em).getTime() > now;
         const matchUf = !ufFilter || (o.uf || '').toUpperCase() === ufFilter;
-        return notExpired && matchUf;
+        const matchEsp = !espFilter || (o.especie || '') === espFilter;
+        return notExpired && matchUf && matchEsp;
       });
 
       $('kpi-count').textContent = String(valid.length);
@@ -336,7 +363,7 @@
         return `
           <article class="offer">
             <div class="offer-top">
-              <strong>${o.corte || 'Corte'} · ${o.uf || 'BR'}</strong>
+              <strong>${o.especie ? o.especie + ' · ' : ''}${o.corte || 'Corte'} · ${o.uf || 'BR'}</strong>
               <span class="price">R$ ${Number(o.preco_kg).toFixed(2).replace('.', ',')}/kg</span>
             </div>
             <div class="sub">${o.local || 'Local não informado'}</div>
@@ -352,18 +379,14 @@
         .select('*')
         .order('criado_em', { ascending: false })
         .limit(40);
-
-      if (!error && Array.isArray(data)) {
-        state.offers = data;
-      }
+      if (!error && Array.isArray(data)) state.offers = data;
       renderOffers();
     }
 
+    $('especie').addEventListener('change', populateCortes);
     $('btn-top-cadastro').addEventListener('click', () => {
       $('cadastro-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (!state.user) {
-        $('auth-nome').focus();
-      }
+      if (!state.user) $('auth-nome').focus();
     });
 
     $('btn-gps').addEventListener('click', () => {
@@ -389,25 +412,18 @@
           $('gps-info').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
           setMsg('offer-msg', 'Localização confirmada.', 'ok');
         },
-        () => {
-          setMsg('offer-msg', 'Permissão de GPS negada ou indisponível.', 'err');
-        },
+        () => setMsg('offer-msg', 'Permissão de GPS negada ou indisponível.', 'err'),
         { enableHighAccuracy: true, timeout: 12000 }
       );
     });
 
     $('offer-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!state.user) {
-        setMsg('offer-msg', 'Entra na tua conta antes de publicar.', 'err');
-        return;
-      }
-      if (!state.gps) {
-        setMsg('offer-msg', 'Ativa o GPS antes de publicar.', 'err');
-        return;
-      }
+      if (!state.user) return setMsg('offer-msg', 'Entra na tua conta antes de publicar.', 'err');
+      if (!state.gps) return setMsg('offer-msg', 'Ativa o GPS antes de publicar.', 'err');
 
       const payload = {
+        especie: $('especie').value,
         corte: $('corte').value,
         preco_kg: Number($('preco').value),
         uf: $('uf').value.trim().toUpperCase(),
@@ -420,11 +436,9 @@
       };
 
       const { error } = await supabase.from('precos_carne').insert(payload);
-      if (error) {
-        setMsg('offer-msg', `Erro ao publicar: ${error.message}`, 'err');
-        return;
-      }
+      if (error) return setMsg('offer-msg', `Erro ao publicar: ${error.message}`, 'err');
       $('offer-form').reset();
+      populateCortes();
       setMsg('offer-msg', 'Oferta publicada com validade de 24h.', 'ok');
       await loadOffers();
     });
@@ -435,23 +449,16 @@
       const autorId = btn.dataset.autor;
       const estrelas = Number(btn.dataset.stars);
       const ofertaId = btn.dataset.rate;
-
       if (!autorId || autorId === state.user.id) {
-        setMsg('auth-msg', 'Não podes avaliar a tua própria oferta.', 'err');
-        return;
+        return setMsg('auth-msg', 'Não podes avaliar a tua própria oferta.', 'err');
       }
-
       const { error } = await supabase.from('avaliacoes_reputacao').insert({
         avaliador_id: state.user.id,
         avaliado_id: autorId,
         oferta_id: ofertaId,
         estrelas
       });
-
-      if (error) {
-        setMsg('auth-msg', `Erro ao avaliar: ${error.message}`, 'err');
-        return;
-      }
+      if (error) return setMsg('auth-msg', `Erro ao avaliar: ${error.message}`, 'err');
       setMsg('auth-msg', `Avaliação de ${estrelas}★ registada.`, 'ok');
       await loadProfile(state.user.id);
     });
@@ -465,10 +472,7 @@
         password,
         options: { data: { nome } }
       });
-      if (error) {
-        setMsg('auth-msg', error.message, 'err');
-        return;
-      }
+      if (error) return setMsg('auth-msg', error.message, 'err');
       setMsg('auth-msg', 'Conta criada. Verifica o e-mail se a confirmação estiver ativa.', 'ok');
     });
 
@@ -476,10 +480,7 @@
       const email = $('auth-email').value.trim();
       const password = $('auth-senha').value;
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setMsg('auth-msg', error.message, 'err');
-        return;
-      }
+      if (error) return setMsg('auth-msg', error.message, 'err');
       setMsg('auth-msg', 'Sessão iniciada.', 'ok');
     });
 
@@ -490,8 +491,12 @@
 
     $('btn-refresh').addEventListener('click', loadOffers);
     $('filtro-uf').addEventListener('input', renderOffers);
+    $('filtro-especie').addEventListener('change', renderOffers);
     window.addEventListener('online', updateNetBadge);
     window.addEventListener('offline', updateNetBadge);
+
+    populateCortes();
+    updateNetBadge();
 
     supabase.auth.onAuthStateChange(async (_event, session) => {
       state.user = session?.user || null;
@@ -500,7 +505,6 @@
       renderOffers();
     });
 
-    updateNetBadge();
     const { data: { session } } = await supabase.auth.getSession();
     state.user = session?.user || null;
     await loadProfile(state.user?.id);
