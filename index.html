@@ -262,6 +262,42 @@
         Nenhuma oferta encontrada para os filtros selecionados.
       </p>
     </section>
+
+    <!-- Conta e Reputação (Supabase Auth) -->
+    <section id="auth-reputacao" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
+      <div id="area-deslogado" class="space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Conta e reputação da comunidade (1 a 5 ★)</h2>
+          <p class="text-xs text-zinc-400">Entre ou crie uma conta para vincular suas ofertas e avaliar colaboradores.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="auth-nome" type="text" placeholder="Seu nome (para cadastro)" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
+          <input id="auth-email" type="email" placeholder="Seu e-mail" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
+          <input id="auth-senha" type="password" placeholder="Sua senha (mín. 6 caracteres)" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="fazerLogin()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">
+            Entrar
+          </button>
+          <button type="button" onclick="fazerCadastro()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold transition">
+            Criar conta
+          </button>
+        </div>
+      </div>
+
+      <div id="area-logado" class="hidden flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Conectado</p>
+          <strong id="usuario-nome" class="text-base text-white">Usuário</strong>
+          <p id="usuario-reputacao" class="text-xs text-zinc-400">Sem avaliações ainda</p>
+        </div>
+        <button type="button" onclick="fazerLogout()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">
+          Sair
+        </button>
+      </div>
+
+      <p id="auth-msg" class="text-xs text-zinc-300"></p>
+    </section>
   </main>
 
   <!-- Rodapé -->
@@ -407,19 +443,19 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
           id: 'br-gps-1', uf: 'RJ', cidade: 'Rio de Janeiro', bairro: 'Zona Norte',
           supermercado: 'Supermercado Guanabara', corte: 'Picanha', precoKg: 64.90,
           lat: -22.88, lng: -43.28, origemLocalizacao: 'gps_confirmado',
-          termoAceito: true, termoEm: '2026-12-20T09:00:00.000Z', confirmacoes: 4, denuncias: []
+          termoAceito: true, termoEm: '2026-12-20T09:00:00.000Z', confirmacoes: 4, denuncias: [], autorId: null
         },
         {
           id: 'br-gps-2', uf: 'SP', cidade: 'São Paulo', bairro: 'Pinheiros',
           supermercado: 'Açougue Paulista', corte: 'Contrafilé', precoKg: 47.90,
           lat: -23.56, lng: -46.69, origemLocalizacao: 'gps_confirmado',
-          termoAceito: true, termoEm: '2026-12-20T08:30:00.000Z', confirmacoes: 2, denuncias: []
+          termoAceito: true, termoEm: '2026-12-20T08:30:00.000Z', confirmacoes: 2, denuncias: [], autorId: null
         },
         {
           id: 'br-gps-3', uf: 'MG', cidade: 'Belo Horizonte', bairro: 'Savassi',
           supermercado: 'Mercado Minas', corte: 'Costela', precoKg: 28.90,
           lat: -19.93, lng: -43.93, origemLocalizacao: 'gps_corrigido',
-          termoAceito: true, termoEm: '2026-12-19T17:10:00.000Z', confirmacoes: 3, denuncias: []
+          termoAceito: true, termoEm: '2026-12-19T17:10:00.000Z', confirmacoes: 3, denuncias: [], autorId: null
         }
       ];
 
@@ -765,7 +801,8 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
           termoAceito: r.termo_aceito !== false,
           termoEm: String(r.termo_em || r.criado_em || ''),
           confirmacoes: Number(r.confirmacoes || 0),
-          denuncias: Array.isArray(r.denuncias) ? r.denuncias : []
+          denuncias: Array.isArray(r.denuncias) ? r.denuncias : [],
+          autorId: r.autor_id ?? r.autorId ?? null
         };
       }
 
@@ -880,6 +917,14 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
           const ehMenor = o.id === menor.id;
           const qtdDen = Array.isArray(o.denuncias) ? o.denuncias.length : 0;
           const jaConf = Boolean(confirmacoesLocais[o.id]);
+          const estrelasHtml = o.autorId
+            ? [1, 2, 3, 4, 5].map((n) => `
+                <button type="button" onclick="avaliarUsuario('${esc(o.autorId)}', ${n})" class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-amber-500/20 border border-zinc-700 text-[11px] text-amber-300" title="Avaliar com ${n} estrela(s)">
+                  ${n}★
+                </button>
+              `).join('')
+            : '<span class="text-[11px] text-zinc-500">Sem autor vinculado</span>';
+
           return `
             <article class="bg-zinc-950 border ${ehMenor ? 'border-emerald-500/60 ring-1 ring-emerald-500/30' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
               <div class="space-y-1.5">
@@ -894,6 +939,10 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
                     <p class="text-[11px] text-zinc-400">${esc(o.bairro || 'Região')}, ${esc(o.cidade)}/${esc(o.uf)} • <span class="text-emerald-400/90">${esc(o.origemLocalizacao)}</span></p>
                   </div>
                   <p class="text-lg font-extrabold text-emerald-400 whitespace-nowrap">${moeda(o.precoKg)}<span class="text-[11px] font-medium text-zinc-400">/kg</span></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 pt-1">
+                  <span class="text-[11px] text-zinc-400 mr-1">Reputação:</span>
+                  ${estrelasHtml}
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800/80">
@@ -925,6 +974,8 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
           return;
         }
 
+        const autorId = typeof window.obterUsuarioAtualId === 'function' ? await window.obterUsuarioAtualId() : null;
+
         const nova = {
           id: 'br-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           uf: localAtual.uf,
@@ -939,7 +990,8 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
           termoAceito: true,
           termoEm: new Date().toISOString(),
           confirmacoes: 0,
-          denuncias: []
+          denuncias: [],
+          autorId
         };
 
         ofertas.unshift(nova);
@@ -1103,6 +1155,115 @@ create policy "atualizacao_publica" on public.precos_carne for update using (tru
       renderizar();
       atualizarEstadoFormulario();
       buscarSupabase().then(() => renderizar());
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const SUPABASE_URL = 'https://hmlygodrxhixqmpwshsn.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_MFQDMSBnWfFaMmHc9WkPvQ_jdu324MA';
+      const sbAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const msg = (t) => {
+        const el = document.getElementById('auth-msg');
+        if (el) el.textContent = t;
+      };
+
+      window.obterUsuarioAtualId = async function obterUsuarioAtualId() {
+        const { data: { user } } = await sbAuth.auth.getUser();
+        return user ? user.id : null;
+      };
+
+      window.fazerCadastro = async function fazerCadastro() {
+        const nome = document.getElementById('auth-nome').value.trim() || 'Usuário';
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-senha').value;
+
+        const { data, error } = await sbAuth.auth.signUp({ email, password });
+        if (error) return msg('Erro ao cadastrar: ' + error.message);
+
+        if (data.user) {
+          await sbAuth.from('perfis').upsert({ id: data.user.id, nome });
+        }
+        msg('Conta criada! Agora você já está conectado.');
+        await atualizarUI();
+      };
+
+      window.fazerLogin = async function fazerLogin() {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-senha').value;
+
+        const { error } = await sbAuth.auth.signInWithPassword({ email, password });
+        if (error) return msg('Erro ao entrar: ' + error.message);
+
+        msg('Login feito com sucesso!');
+        await atualizarUI();
+      };
+
+      window.fazerLogout = async function fazerLogout() {
+        await sbAuth.auth.signOut();
+        msg('Você saiu da conta.');
+        await atualizarUI();
+      };
+
+      window.avaliarUsuario = async function avaliarUsuario(avaliadoId, nota) {
+        const { data: { user } } = await sbAuth.auth.getUser();
+        if (!user) return msg('Faça login para avaliar.');
+        if (user.id === avaliadoId) return msg('Você não pode avaliar a si mesmo.');
+
+        const { error } = await sbAuth
+          .from('avaliacoes_usuarios')
+          .upsert(
+            { avaliado_id: avaliadoId, avaliador_id: user.id, nota },
+            { onConflict: 'avaliado_id,avaliador_id' }
+          );
+
+        if (error) return msg('Erro ao avaliar: ' + error.message);
+        msg(`Avaliação de ${nota} ★ enviada!`);
+        await atualizarUI();
+      };
+
+      async function buscarReputacao(userId) {
+        const { data } = await sbAuth
+          .from('reputacao_usuarios')
+          .select('media_estrelas, total_avaliacoes')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (!data) return 'Sem avaliações';
+        return `${data.media_estrelas} ★ (${data.total_avaliacoes} avaliações)`;
+      }
+
+      async function atualizarUI() {
+        const { data: { user } } = await sbAuth.auth.getUser();
+        const divOff = document.getElementById('area-deslogado');
+        const divOn = document.getElementById('area-logado');
+        if (!divOff || !divOn) return;
+
+        if (!user) {
+          divOff.classList.remove('hidden');
+          divOn.classList.add('hidden');
+          return;
+        }
+
+        divOff.classList.add('hidden');
+        divOn.classList.remove('hidden');
+
+        const { data: perfil } = await sbAuth
+          .from('perfis')
+          .select('nome')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        document.getElementById('usuario-nome').textContent = perfil?.nome || user.email;
+        document.getElementById('usuario-reputacao').textContent = await buscarReputacao(user.id);
+      }
+
+      sbAuth.auth.onAuthStateChange(() => {
+        atualizarUI();
+      });
+
+      atualizarUI();
     })();
   </script>
 </body>
