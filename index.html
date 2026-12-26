@@ -3,1268 +3,509 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Preço de Carne — Comparador Colaborativo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Preço de Carne — Brasil</title>
+  <meta name="theme-color" content="#0b0f17" />
   <style>
-    :root { color-scheme: dark; }
-    body {
-      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #0b0f14;
-      color: #f4f4f5;
-      overflow-x: hidden;
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #192232;
+      --text: #eef3fa;
+      --muted: #9fb0c7;
+      --line: rgba(255,255,255,.1);
+      --accent: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
     }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #0b0f14; }
-    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(239,68,68,.16);
+      border: 1px solid rgba(239,68,68,.35);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .sub { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .badge.ok { color: #86efac; border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.12); }
+    .badge.warn { color: #fcd34d; border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.12); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .grid-2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid-3 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+    .kpi {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi small { color: var(--muted); display: block; font-size: .75rem; text-transform: uppercase; }
+    .kpi strong { font-size: 1.25rem; display: block; margin-top: 4px; }
+
+    label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: .95rem;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    button.ghost { background: transparent; }
+    button.top-cta {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: .8rem;
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .offer {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .offer-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .price { font-size: 1.15rem; font-weight: 700; color: #86efac; }
+    .stars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .star-btn { padding: 5px 9px; font-size: .82rem; }
+    .msg { font-size: .88rem; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+    .msg.ok { color: #86efac; }
+    .msg.err { color: #fca5a5; }
   </style>
 </head>
-<body class="min-h-screen bg-[#0b0f14] text-zinc-100 antialiased selection:bg-red-600/30 selection:text-red-200 flex flex-col">
-  <!-- Cabeçalho -->
-  <header class="sticky top-0 z-30 bg-[#0b0f14]/95 backdrop-blur border-b border-zinc-800/90">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-red-600 flex items-center justify-center text-2xl shadow-lg shadow-red-950/70" aria-hidden="true">
-          🥩
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">🥩</div>
+        <div>
+          <h1>Preço de Carne</h1>
+          <div class="sub">Comparação comunitária no Brasil · Validade de 24h</div>
+        </div>
+      </div>
+      <div class="badges">
+        <button type="button" id="btn-top-cadastro" class="top-cta">Cadastre-se</button>
+        <span id="badge-net" class="badge">A verificar ligação</span>
+        <span id="badge-gps" class="badge warn">GPS pendente</span>
+      </div>
+    </header>
+
+    <section class="card grid-3">
+      <div class="kpi"><small>Menor preço / kg</small><strong id="kpi-min">R$ 0,00</strong></div>
+      <div class="kpi"><small>Média / kg</small><strong id="kpi-avg">R$ 0,00</strong></div>
+      <div class="kpi"><small>Ofertas ativas</small><strong id="kpi-count">0</strong></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 10px;font-size:1rem;">Publicar preço (exige GPS no Brasil)</h2>
+      <form id="offer-form" class="grid-2">
+        <div>
+          <label for="corte">Corte</label>
+          <select id="corte" required>
+            <option value="Patinho">Patinho</option>
+            <option value="Acém">Acém</option>
+            <option value="Contrafilé">Contrafilé</option>
+            <option value="Picanha">Picanha</option>
+            <option value="Frango (peito)">Frango (peito)</option>
+            <option value="Costela bovina">Costela bovina</option>
+          </select>
         </div>
         <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Preço de Carne</h1>
-            <span id="seloModo" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              Local / Offline
-            </span>
-            <span id="seloGps" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
-              GPS pendente
-            </span>
-          </div>
-          <p class="text-xs text-zinc-400">GPS obrigatório • Trava exclusiva Brasil (BR) • Sem cadastro de endereço</p>
+          <label for="preco">Preço por kg (R$)</label>
+          <input id="preco" type="number" step="0.01" min="1" placeholder="Ex.: 39.90" required />
+        </div>
+        <div>
+          <label for="uf">Estado (UF)</label>
+          <input id="uf" maxlength="2" placeholder="Ex.: RJ" required />
+        </div>
+        <div>
+          <label for="local">Estabelecimento / Bairro</label>
+          <input id="local" placeholder="Ex.: Açougue do Bairro" required />
+        </div>
+        <div class="row" style="grid-column: 1 / -1;">
+          <button type="button" id="btn-gps">Ativar GPS</button>
+          <button type="submit" class="primary" id="btn-publish">Publicar oferta</button>
+          <span id="gps-info" class="sub"></span>
+        </div>
+      </form>
+      <div id="offer-msg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:1rem;">Ofertas recentes</h2>
+        <div class="row">
+          <input id="filtro-uf" placeholder="Filtrar UF" maxlength="2" style="width:95px;" />
+          <button type="button" id="btn-refresh">Atualizar</button>
         </div>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnAbrirNovaAba" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] transition text-white text-xs sm:text-sm font-semibold">
-          Abrir em nova aba
-        </button>
-        <button id="btnBaixarHtml" type="button" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 active:scale-[0.99] transition text-white text-xs sm:text-sm font-semibold">
-          Baixar index.html
-        </button>
-        <button id="btnAbrirSupabase" type="button" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 transition text-zinc-100 text-xs sm:text-sm font-medium">
-          Supabase
-        </button>
-        <button id="btnAbrirAvisos" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition text-amber-200 text-xs sm:text-sm font-semibold">
-          HTTPS / Play Store
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-3 rounded-2xl shadow-2xl text-sm flex items-center gap-2.5">
-    <span id="toastIcone" class="text-emerald-400 font-bold">✓</span>
-    <span id="toastTexto">Pronto!</span>
-  </div>
-
-  <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
-    <!-- Aviso técnico HTTPS / Play Store -->
-    <section class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 text-xs sm:text-sm text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-      <div class="space-y-0.5">
-        <p class="font-bold text-amber-300">Aviso importante de ambiente e publicação</p>
-        <p class="text-amber-100/90">
-          O GPS do navegador e o compartilhamento real entre usuários exigem <strong>HTTPS</strong> ou <strong>localhost</strong> (em <code class="text-white">file://</code> o GPS pode ser bloqueado). Este chat <strong>não publica diretamente na Google Play Store</strong> — use o guia <strong>HTTPS / Play Store</strong> para empacotar em PWA/TWA/AAB.
-        </p>
-      </div>
-      <span id="badgeAmbiente" class="text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-zinc-950/80 border border-amber-500/30 text-amber-200 shrink-0">
-        Verificando...
-      </span>
+      <div id="offers-list" class="grid-2"></div>
     </section>
 
-    <!-- Indicadores -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-        <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Menor preço / kg (filtro)</p>
-        <p id="indMenor" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">R$ 0,00</p>
-        <p id="indMenorMeta" class="text-xs text-zinc-500 mt-1 truncate">Sem registros</p>
-      </div>
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-        <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Média / kg (filtro)</p>
-        <p id="indMedia" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-1">R$ 0,00</p>
-        <p id="indMediaMeta" class="text-xs text-zinc-500 mt-1">0 oferta(s)</p>
-      </div>
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-        <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Ofertas no Brasil</p>
-        <p id="indTotal" class="text-2xl sm:text-3xl font-extrabold text-red-400 mt-1">0</p>
-        <p id="indSync" class="text-xs text-zinc-500 mt-1">Modo local ativo</p>
-      </div>
-    </section>
-
-    <!-- GPS + Cadastro rápido -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Painel GPS + Confirmação -->
-      <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-        <div class="flex items-start justify-between gap-2">
+    <section id="cadastro-usuario" class="card">
+      <h2 style="margin:0 0 8px;font-size:1rem;">Cadastro do usuário</h2>
+      <div id="auth-logged-out">
+        <div class="grid-2">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">1. Localização por GPS</h2>
-            <p class="text-xs text-zinc-400">Obrigatória e restrita ao Brasil (BR)</p>
+            <label for="auth-nome">Nome público</label>
+            <input id="auth-nome" placeholder="Como vais aparecer" />
           </div>
-          <button id="btnSolicitarGps" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 transition text-white text-xs font-bold shrink-0">
-            Permitir GPS
-          </button>
-        </div>
-
-        <!-- Estado bloqueado / erro -->
-        <div id="boxGpsBloqueado" class="bg-zinc-950 border border-red-900/60 rounded-xl p-4 space-y-2 text-xs text-zinc-300">
-          <p id="gpsStatusTitulo" class="font-bold text-red-300">Cadastro bloqueado: ative a localização</p>
-          <p id="gpsStatusMsg" class="text-zinc-400 leading-relaxed">
-            Clique em <strong>Permitir GPS</strong> para detectar sua posição no Brasil. Se negou antes, abra as configurações do navegador ou celular → Permissões do site → Localização → Permitir.
-          </p>
-        </div>
-
-        <!-- Card de confirmação do local detectado -->
-        <div id="cardLocalDetectado" class="hidden bg-zinc-950 border border-emerald-500/40 rounded-xl p-4 space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Local detectado no Brasil</p>
-              <p id="textoLocalDetectado" class="text-sm font-bold text-white mt-0.5">—</p>
-              <p id="coordsLocalDetectado" class="text-[11px] text-zinc-500 mt-0.5"></p>
-            </div>
-            <span id="badgeOrigemLocal" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              Pendente
-            </span>
-          </div>
-
-          <p class="text-xs text-zinc-300">O endereço está certo? (Sem necessidade de CEP, rua ou número)</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="btnEstaCerto" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-              Está certo
-            </button>
-            <button id="btnCorrigirLocal" type="button" class="flex-1 py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold transition">
-              Corrigir
-            </button>
-          </div>
-
-          <!-- Ajuste rápido apenas de UF, Cidade e Bairro -->
-          <div id="painelCorrecaoLocal" class="hidden pt-2 border-t border-zinc-800 space-y-2.5">
-            <p class="text-[11px] font-semibold text-amber-300">Ajuste rápido (apenas UF, cidade e bairro)</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <select id="editUf" class="px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"></select>
-              <input id="editCidade" placeholder="Cidade" class="px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white" />
-              <input id="editBairro" placeholder="Bairro" class="px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white" />
-            </div>
-            <button id="btnSalvarCorrecaoLocal" type="button" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition">
-              Confirmar correção (gps_corrigido)
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Formulário rápido (3 campos principais + responsabilidade) -->
-      <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">2. Cadastro rápido de preço</h2>
-            <p class="text-xs text-zinc-400">Apenas supermercado, tipo de carne e preço por kg</p>
+            <label for="auth-email">E-mail</label>
+            <input id="auth-email" type="email" placeholder="voce@exemplo.com" />
           </div>
-          <button id="btnSincronizar" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
-            Sincronizar
-          </button>
+          <div>
+            <label for="auth-senha">Senha (mín. 6 caracteres)</label>
+            <input id="auth-senha" type="password" placeholder="••••••••" />
+          </div>
         </div>
-
-        <form id="formCadastro" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label for="campoSupermercado" class="block text-xs font-medium text-zinc-300 mb-1">Nome do supermercado *</label>
-              <input id="campoSupermercado" required placeholder="Ex.: Mercado Central" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-red-500 focus:outline-none text-sm text-white" />
-            </div>
-
-            <div>
-              <label for="campoCarne" class="block text-xs font-medium text-zinc-300 mb-1">Tipo de carne *</label>
-              <input id="campoCarne" list="listaCortes" required placeholder="Ex.: Picanha, Alcatra" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-red-500 focus:outline-none text-sm text-white" />
-              <datalist id="listaCortes">
-                <option value="Picanha"></option>
-                <option value="Alcatra"></option>
-                <option value="Contrafilé"></option>
-                <option value="Fraldinha"></option>
-                <option value="Acém"></option>
-                <option value="Costela"></option>
-                <option value="Frango"></option>
-                <option value="Linguiça"></option>
-              </datalist>
-            </div>
-
-            <div>
-              <label for="campoPrecoKg" class="block text-xs font-medium text-zinc-300 mb-1">Preço por kg (R$/kg) *</label>
-              <input id="campoPrecoKg" type="number" step="0.01" min="0.01" required placeholder="49,90" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 focus:border-red-500 focus:outline-none text-sm text-white" />
-            </div>
-          </div>
-
-          <!-- Responsabilidade explícita -->
-          <div class="bg-zinc-950 border border-red-900/50 rounded-xl p-3.5">
-            <label class="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer leading-relaxed">
-              <input id="aceiteResponsabilidade" type="checkbox" required class="mt-0.5 w-4 h-4 rounded accent-red-600 shrink-0" />
-              <span>
-                <strong>Declaração de responsabilidade (obrigatória):</strong> assumo <strong>total responsabilidade civil, penal e administrativa</strong> pela veracidade do supermercado, corte e preço por kg informados, ciente de que a plataforma apenas agrega dados enviados por usuários.
-              </span>
-            </label>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <p id="dicaBloqueioForm" class="text-xs text-amber-300">
-              Permita o GPS e clique em "Está certo" (ou "Corrigir") para liberar o envio.
-            </p>
-            <button id="btnSalvarOferta" type="submit" disabled class="px-5 py-2.5 rounded-xl bg-red-600 disabled:bg-zinc-800 disabled:text-zinc-500 hover:bg-red-500 transition text-white text-sm font-bold disabled:cursor-not-allowed">
-              Publicar preço
-            </button>
-          </div>
-        </form>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="primary" id="btn-signup">Criar conta</button>
+          <button type="button" id="btn-login">Entrar</button>
+        </div>
       </div>
+
+      <div id="auth-logged-in" style="display:none;">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <strong>Conectado:</strong> <span id="auth-user-label"></span>
+          </div>
+          <button type="button" class="ghost" id="btn-logout">Sair</button>
+        </div>
+      </div>
+      <div id="auth-msg" class="msg"></div>
     </section>
-
-    <!-- Filtros e backup -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 flex-1">
-          <select id="filtroUf" class="px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white">
-            <option value="">Todas as UFs</option>
-          </select>
-          <input id="filtroCidade" type="search" placeholder="Cidade..." class="px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-          <input id="filtroBairro" type="search" placeholder="Bairro..." class="px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-          <select id="filtroCorte" class="px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white">
-            <option value="">Todos os cortes</option>
-          </select>
-          <input id="filtroBusca" type="search" placeholder="Buscar mercado..." class="px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="ordenacao" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-medium text-zinc-200">
-            <option value="preco_asc">Menor preço</option>
-            <option value="recente">Mais recente</option>
-            <option value="confirmados">Mais confirmado</option>
-          </select>
-          <button id="btnExportarJson" type="button" class="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200">
-            JSON
-          </button>
-          <button id="btnExportarCsv" type="button" class="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200">
-            CSV
-          </button>
-          <label class="px-3 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 cursor-pointer">
-            Importar JSON
-            <input id="inputImportarJson" type="file" accept="application/json,.json" class="hidden" />
-          </label>
-          <button id="btnExemplos" type="button" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-medium text-amber-200">
-            Exemplos BR
-          </button>
-        </div>
-      </div>
-
-      <div id="gradeOfertas" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-      <p id="estadoVazio" class="hidden text-center text-sm text-zinc-400 py-8">
-        Nenhuma oferta encontrada para os filtros selecionados.
-      </p>
-    </section>
-
-    <!-- Conta e Reputação (Supabase Auth) -->
-    <section id="auth-reputacao" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
-      <div id="area-deslogado" class="space-y-3">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-white">Conta e reputação da comunidade (1 a 5 ★)</h2>
-          <p class="text-xs text-zinc-400">Entre ou crie uma conta para vincular suas ofertas e avaliar colaboradores.</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="auth-nome" type="text" placeholder="Seu nome (para cadastro)" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-          <input id="auth-email" type="email" placeholder="Seu e-mail" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-          <input id="auth-senha" type="password" placeholder="Sua senha (mín. 6 caracteres)" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="fazerLogin()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">
-            Entrar
-          </button>
-          <button type="button" onclick="fazerCadastro()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold transition">
-            Criar conta
-          </button>
-        </div>
-      </div>
-
-      <div id="area-logado" class="hidden flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Conectado</p>
-          <strong id="usuario-nome" class="text-base text-white">Usuário</strong>
-          <p id="usuario-reputacao" class="text-xs text-zinc-400">Sem avaliações ainda</p>
-        </div>
-        <button type="button" onclick="fazerLogout()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">
-          Sair
-        </button>
-      </div>
-
-      <p id="auth-msg" class="text-xs text-zinc-300"></p>
-    </section>
-  </main>
-
-  <!-- Rodapé -->
-  <footer class="border-t border-zinc-800/90 bg-zinc-950/90">
-    <div class="max-w-7xl mx-auto px-4 py-4 text-xs text-zinc-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-      <p>
-        <strong class="text-zinc-200">Isenção de responsabilidade:</strong> O Preço de Carne não garante preço, estoque ou qualidade. A responsabilidade pela informação é integralmente do colaborador.
-      </p>
-      <span class="text-zinc-500 shrink-0">Brasil (BR) • pt-BR</span>
-    </div>
-  </footer>
-
-  <!-- Modal Supabase -->
-  <div id="modalSupabase" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="max-w-2xl w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-lg font-extrabold text-white">Supabase REST (opcional)</h3>
-          <p class="text-xs text-zinc-400">Sem credenciais ou offline, o app usa automaticamente o localStorage.</p>
-        </div>
-        <button id="btnFecharSupabase" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200">Fechar</button>
-      </div>
-      <div class="space-y-3">
-        <div>
-          <label for="sbUrl" class="block text-xs font-medium text-zinc-300 mb-1">URL do projeto</label>
-          <input id="sbUrl" placeholder="https://SEU-PROJETO.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-        </div>
-        <div>
-          <label for="sbKey" class="block text-xs font-medium text-zinc-300 mb-1">anon key</label>
-          <input id="sbKey" placeholder="eyJhbGciOi..." class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white" />
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button id="btnSalvarSupabase" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Salvar e testar</button>
-        <button id="btnLimparSupabase" type="button" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold">Usar localStorage</button>
-      </div>
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between">
-          <p class="text-xs font-semibold text-zinc-300">SQL da tabela <code class="text-white">precos_carne</code>:</p>
-          <button id="btnCopiarSql" type="button" class="text-xs text-emerald-400 hover:underline">Copiar SQL</button>
-        </div>
-        <pre id="codigoSql" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-[11px] text-zinc-300 overflow-x-auto">create table if not exists public.precos_carne (
-  id text primary key,
-  uf text not null,
-  cidade text not null,
-  bairro text not null,
-  supermercado text not null,
-  corte text not null,
-  preco_kg numeric(10,2) not null,
-  lat double precision,
-  lng double precision,
-  origem_localizacao text not null,
-  termo_aceito boolean not null default true,
-  termo_em text not null,
-  confirmacoes integer not null default 0,
-  denuncias jsonb not null default '[]'::jsonb,
-  criado_em timestamptz not null default now()
-);
-alter table public.precos_carne enable row level security;
-create policy "leitura_publica" on public.precos_carne for select using (true);
-create policy "insercao_publica" on public.precos_carne for insert with check (true);
-create policy "atualizacao_publica" on public.precos_carne for update using (true);</pre>
-      </div>
-    </div>
   </div>
 
-  <!-- Modal Denúncia -->
-  <div id="modalDenuncia" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="max-w-md w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-5 space-y-4">
-      <div>
-        <h3 class="text-base font-extrabold text-white">Denunciar oferta</h3>
-        <p id="denunciaResumo" class="text-xs text-zinc-400 mt-0.5"></p>
-      </div>
-      <div>
-        <label for="motivoDenuncia" class="block text-xs font-medium text-zinc-300 mb-1">Motivo</label>
-        <select id="motivoDenuncia" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white">
-          <option value="preço errado">Preço errado</option>
-          <option value="spam">Spam</option>
-          <option value="desatualizado">Desatualizado</option>
-        </select>
-      </div>
-      <div class="flex justify-end gap-2">
-        <button id="btnCancelarDenuncia" type="button" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200">Cancelar</button>
-        <button id="btnConfirmarDenuncia" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white">Registrar</button>
-      </div>
-    </div>
-  </div>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-  <!-- Modal HTTPS / Play Store -->
-  <div id="modalAvisos" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="max-w-2xl w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-lg font-extrabold text-white">HTTPS, PWA e Google Play Store</h3>
-          <p class="text-xs text-zinc-400">Como rodar com GPS real e publicar fora do chat</p>
-        </div>
-        <button id="btnFecharAvisos" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200">Fechar</button>
-      </div>
-      <div class="space-y-3 text-sm text-zinc-300">
-        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-1">
-          <p class="font-bold text-emerald-400">1. HTTPS obrigatório para GPS</p>
-          <p>Suba o <code class="text-white">index.html</code> no Netlify Drop, Vercel ou GitHub Pages. Em <code class="text-white">file://</code> o GPS pode ser bloqueado.</p>
-        </div>
-        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-1">
-          <p class="font-bold text-amber-300">2. Publicação na Play Store</p>
-          <p>Este chat não envia apps para a Play Store. Use <strong>TWA (Bubblewrap)</strong> ou <strong>Capacitor + Android Studio</strong> para gerar o <code class="text-white">.aab</code> assinado e enviar no Google Play Console.</p>
-        </div>
-      </div>
-    </div>
-  </div>
+    const SUPABASE_URL = 'https://hmlygodrxhixqmpwshsn.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhtbHlnb2RyeGhpeHFtcHdzaHNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY0MzE2MDAsImV4cCI6MjA4MjAwNzYwMH0.jdu324MA';
 
-  <script>
-    (function () {
-      const UFS_BR = [
-        'AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT',
-        'PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'
-      ];
-      const ESTADO_PARA_UF = {
-        'acre':'AC','alagoas':'AL','amapá':'AP','amapa':'AP','amazonas':'AM','bahia':'BA',
-        'ceará':'CE','ceara':'CE','distrito federal':'DF','espírito santo':'ES','espirito santo':'ES',
-        'goiás':'GO','goias':'GO','maranhão':'MA','maranhao':'MA','mato grosso':'MT',
-        'mato grosso do sul':'MS','minas gerais':'MG','pará':'PA','para':'PA','paraíba':'PB','paraiba':'PB',
-        'paraná':'PR','parana':'PR','pernambuco':'PE','piauí':'PI','piaui':'PI',
-        'rio de janeiro':'RJ','rio grande do norte':'RN','rio grande do sul':'RS',
-        'rondônia':'RO','rondonia':'RO','roraima':'RR','santa catarina':'SC',
-        'são paulo':'SP','sao paulo':'SP','sergipe':'SE','tocantins':'TO'
-      };
-      const CHAVE_OFERTAS = 'preco_de_carne_gps_ofertas_v1';
-      const CHAVE_SB = 'preco_de_carne_gps_sb_v1';
-      const CHAVE_CONF = 'preco_de_carne_gps_conf_v1';
-      const VINTE_QUATRO_HORAS = 24 * 60 * 60 * 1000;
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-      function filtrarUltimas24h(lista) {
-        const limite = Date.now() - VINTE_QUATRO_HORAS;
-        return lista.filter((o) => {
-          const data = Date.parse(o.termoEm || o.termo_em || o.criado_em || '');
-          return Number.isFinite(data) && data >= limite;
-        });
+    const state = {
+      user: null,
+      profile: null,
+      gps: null,
+      offers: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setMsg(id, text, type = '') {
+      const el = $(id);
+      el.textContent = text;
+      el.className = `msg ${type}`.trim();
+    }
+
+    function updateNetBadge() {
+      const el = $('badge-net');
+      if (navigator.onLine) {
+        el.textContent = 'Online';
+        el.className = 'badge ok';
+      } else {
+        el.textContent = 'Offline';
+        el.className = 'badge warn';
       }
+    }
 
-      const EXEMPLOS_BR = [
-        {
-          id: 'br-gps-1', uf: 'RJ', cidade: 'Rio de Janeiro', bairro: 'Zona Norte',
-          supermercado: 'Supermercado Guanabara', corte: 'Picanha', precoKg: 64.90,
-          lat: -22.88, lng: -43.28, origemLocalizacao: 'gps_confirmado',
-          termoAceito: true, termoEm: '2026-12-20T09:00:00.000Z', confirmacoes: 4, denuncias: [], autorId: null
-        },
-        {
-          id: 'br-gps-2', uf: 'SP', cidade: 'São Paulo', bairro: 'Pinheiros',
-          supermercado: 'Açougue Paulista', corte: 'Contrafilé', precoKg: 47.90,
-          lat: -23.56, lng: -46.69, origemLocalizacao: 'gps_confirmado',
-          termoAceito: true, termoEm: '2026-12-20T08:30:00.000Z', confirmacoes: 2, denuncias: [], autorId: null
-        },
-        {
-          id: 'br-gps-3', uf: 'MG', cidade: 'Belo Horizonte', bairro: 'Savassi',
-          supermercado: 'Mercado Minas', corte: 'Costela', precoKg: 28.90,
-          lat: -19.93, lng: -43.93, origemLocalizacao: 'gps_corrigido',
-          termoAceito: true, termoEm: '2026-12-19T17:10:00.000Z', confirmacoes: 3, denuncias: [], autorId: null
-        }
-      ];
-
-      let ofertas = [];
-      let confirmacoesLocais = {};
-      let configSupabase = { url: '', key: '' };
-      let localAtual = null;
-      let denunciaAlvoId = null;
-      let timerToast = null;
-
-      const el = {
-        seloModo: document.getElementById('seloModo'),
-        seloGps: document.getElementById('seloGps'),
-        badgeAmbiente: document.getElementById('badgeAmbiente'),
-        indMenor: document.getElementById('indMenor'),
-        indMenorMeta: document.getElementById('indMenorMeta'),
-        indMedia: document.getElementById('indMedia'),
-        indMediaMeta: document.getElementById('indMediaMeta'),
-        indTotal: document.getElementById('indTotal'),
-        indSync: document.getElementById('indSync'),
-        btnSolicitarGps: document.getElementById('btnSolicitarGps'),
-        boxGpsBloqueado: document.getElementById('boxGpsBloqueado'),
-        gpsStatusTitulo: document.getElementById('gpsStatusTitulo'),
-        gpsStatusMsg: document.getElementById('gpsStatusMsg'),
-        cardLocalDetectado: document.getElementById('cardLocalDetectado'),
-        textoLocalDetectado: document.getElementById('textoLocalDetectado'),
-        coordsLocalDetectado: document.getElementById('coordsLocalDetectado'),
-        badgeOrigemLocal: document.getElementById('badgeOrigemLocal'),
-        btnEstaCerto: document.getElementById('btnEstaCerto'),
-        btnCorrigirLocal: document.getElementById('btnCorrigirLocal'),
-        painelCorrecaoLocal: document.getElementById('painelCorrecaoLocal'),
-        editUf: document.getElementById('editUf'),
-        editCidade: document.getElementById('editCidade'),
-        editBairro: document.getElementById('editBairro'),
-        btnSalvarCorrecaoLocal: document.getElementById('btnSalvarCorrecaoLocal'),
-        formCadastro: document.getElementById('formCadastro'),
-        campoSupermercado: document.getElementById('campoSupermercado'),
-        campoCarne: document.getElementById('campoCarne'),
-        campoPrecoKg: document.getElementById('campoPrecoKg'),
-        aceiteResponsabilidade: document.getElementById('aceiteResponsabilidade'),
-        dicaBloqueioForm: document.getElementById('dicaBloqueioForm'),
-        btnSalvarOferta: document.getElementById('btnSalvarOferta'),
-        btnSincronizar: document.getElementById('btnSincronizar'),
-        filtroUf: document.getElementById('filtroUf'),
-        filtroCidade: document.getElementById('filtroCidade'),
-        filtroBairro: document.getElementById('filtroBairro'),
-        filtroCorte: document.getElementById('filtroCorte'),
-        filtroBusca: document.getElementById('filtroBusca'),
-        ordenacao: document.getElementById('ordenacao'),
-        gradeOfertas: document.getElementById('gradeOfertas'),
-        estadoVazio: document.getElementById('estadoVazio'),
-        btnAbrirNovaAba: document.getElementById('btnAbrirNovaAba'),
-        btnBaixarHtml: document.getElementById('btnBaixarHtml'),
-        btnExportarJson: document.getElementById('btnExportarJson'),
-        btnExportarCsv: document.getElementById('btnExportarCsv'),
-        inputImportarJson: document.getElementById('inputImportarJson'),
-        btnExemplos: document.getElementById('btnExemplos'),
-        modalSupabase: document.getElementById('modalSupabase'),
-        btnAbrirSupabase: document.getElementById('btnAbrirSupabase'),
-        btnFecharSupabase: document.getElementById('btnFecharSupabase'),
-        sbUrl: document.getElementById('sbUrl'),
-        sbKey: document.getElementById('sbKey'),
-        btnSalvarSupabase: document.getElementById('btnSalvarSupabase'),
-        btnLimparSupabase: document.getElementById('btnLimparSupabase'),
-        btnCopiarSql: document.getElementById('btnCopiarSql'),
-        codigoSql: document.getElementById('codigoSql'),
-        modalDenuncia: document.getElementById('modalDenuncia'),
-        denunciaResumo: document.getElementById('denunciaResumo'),
-        motivoDenuncia: document.getElementById('motivoDenuncia'),
-        btnCancelarDenuncia: document.getElementById('btnCancelarDenuncia'),
-        btnConfirmarDenuncia: document.getElementById('btnConfirmarDenuncia'),
-        modalAvisos: document.getElementById('modalAvisos'),
-        btnAbrirAvisos: document.getElementById('btnAbrirAvisos'),
-        btnFecharAvisos: document.getElementById('btnFecharAvisos')
-      };
-
-      function moeda(v) {
-        return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    async function loadProfile(userId) {
+      if (!userId) {
+        state.profile = null;
+        return;
       }
-      function esc(s) {
-        return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-      }
-      function toast(msg, erro = false) {
-        const box = document.getElementById('toast');
-        const ic = document.getElementById('toastIcone');
-        const tx = document.getElementById('toastTexto');
-        ic.textContent = erro ? '!' : '✓';
-        ic.className = erro ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold';
-        tx.textContent = msg;
-        box.classList.remove('hidden');
-        clearTimeout(timerToast);
-        timerToast = setTimeout(() => box.classList.add('hidden'), 3400);
-      }
-      function baixar(nome, conteudo, mime) {
-        const blob = new Blob([conteudo], { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = nome;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1200);
-      }
-      function copiar(texto, msg) {
-        const area = document.createElement('textarea');
-        area.value = texto;
-        document.body.appendChild(area);
-        area.select();
-        try { document.execCommand('copy'); toast(msg); } catch { toast('Falha ao copiar.', true); }
-        document.body.removeChild(area);
-      }
+      const { data } = await supabase
+        .from('perfis')
+        .select('id, nome, reputacao_media, total_avaliacoes')
+        .eq('id', userId)
+        .maybeSingle();
 
-      function verificarAmbiente() {
-        const seguro = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
-        if (seguro) {
-          el.badgeAmbiente.textContent = 'HTTPS / Seguro OK';
-          el.badgeAmbiente.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 shrink-0';
-        } else {
-          el.badgeAmbiente.textContent = 'Sem HTTPS (GPS pode falhar)';
-          el.badgeAmbiente.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 shrink-0';
-        }
+      state.profile = data || null;
+    }
+
+    function renderAuth() {
+      const loggedIn = Boolean(state.user);
+      $('auth-logged-out').style.display = loggedIn ? 'none' : 'block';
+      $('auth-logged-in').style.display = loggedIn ? 'block' : 'none';
+      if (loggedIn) {
+        const nome = state.profile?.nome || state.user.user_metadata?.nome || state.user.email;
+        $('auth-user-label').textContent = `${nome} (${state.user.email})`;
+        $('btn-top-cadastro').textContent = nome.split(' ')[0] || 'Minha conta';
+      } else {
+        $('btn-top-cadastro').textContent = 'Cadastre-se';
       }
+    }
 
-      function popularUfs() {
-        el.editUf.innerHTML = UFS_BR.map((u) => `<option value="${u}">${u}</option>`).join('');
-        el.filtroUf.innerHTML = '<option value="">Todas as UFs</option>' + UFS_BR.map((u) => `<option value="${u}">${u}</option>`).join('');
-      }
-
-      function atualizarEstadoFormulario() {
-        const liberado = Boolean(localAtual && localAtual.pais === 'BR' && (localAtual.origem === 'gps_confirmado' || localAtual.origem === 'gps_corrigido'));
-        el.btnSalvarOferta.disabled = !liberado;
-        if (liberado) {
-          el.dicaBloqueioForm.textContent = `Local confirmado (${localAtual.origem}): ${localAtual.bairro || 'Região'}, ${localAtual.cidade}/${localAtual.uf}.`;
-          el.dicaBloqueioForm.className = 'text-xs text-emerald-400';
-        } else if (localAtual && localAtual.pais === 'BR') {
-          el.dicaBloqueioForm.textContent = 'Clique em "Está certo" ou "Corrigir" no card de localização para liberar o envio.';
-          el.dicaBloqueioForm.className = 'text-xs text-amber-300';
-        } else {
-          el.dicaBloqueioForm.textContent = 'Permita o GPS no Brasil para liberar o cadastro.';
-          el.dicaBloqueioForm.className = 'text-xs text-amber-300';
-        }
-      }
-
-      function normalizarUf(addr) {
-        const sigla = (addr['ISO3166-2-lvl4'] || '').split('-')[1];
-        if (sigla && UFS_BR.includes(sigla.toUpperCase())) return sigla.toUpperCase();
-        const estado = String(addr.state || '').toLowerCase().trim();
-        return ESTADO_PARA_UF[estado] || 'BR';
-      }
-
-      async function geocodificarReverso(lat, lng) {
-        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=pt-BR`;
-        const resp = await fetch(url, { headers: { Accept: 'application/json' } });
-        if (!resp.ok) throw new Error('Falha na geocodificação reversa');
-        const data = await resp.json();
-        const addr = data.address || {};
-        const pais = String(addr.country_code || '').toUpperCase();
-        const cidade = addr.city || addr.town || addr.municipality || addr.village || addr.county || '';
-        const bairro = addr.suburb || addr.neighbourhood || addr.city_district || addr.quarter || '';
-        const uf = normalizarUf(addr);
-        return { pais, uf, cidade, bairro };
-      }
-
-      function bloquearPorErroGps(titulo, msg) {
-        localAtual = null;
-        el.cardLocalDetectado.classList.add('hidden');
-        el.boxGpsBloqueado.classList.remove('hidden');
-        el.gpsStatusTitulo.textContent = titulo;
-        el.gpsStatusMsg.textContent = msg;
-        el.seloGps.textContent = 'GPS bloqueado';
-        el.seloGps.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30';
-        atualizarEstadoFormulario();
-      }
-
-      function exibirCardLocal() {
-        el.boxGpsBloqueado.classList.add('hidden');
-        el.cardLocalDetectado.classList.remove('hidden');
-        el.textoLocalDetectado.textContent = `${localAtual.bairro || 'Região'}, ${localAtual.cidade || 'Cidade'} - ${localAtual.uf}`;
-        el.coordsLocalDetectado.textContent = `GPS: ${Number(localAtual.lat).toFixed(5)}, ${Number(localAtual.lng).toFixed(5)} • Brasil (BR)`;
-        el.editUf.value = UFS_BR.includes(localAtual.uf) ? localAtual.uf : 'RJ';
-        el.editCidade.value = localAtual.cidade || '';
-        el.editBairro.value = localAtual.bairro || '';
-
-        if (localAtual.origem === 'gps_confirmado' || localAtual.origem === 'gps_corrigido') {
-          el.badgeOrigemLocal.textContent = localAtual.origem;
-          el.badgeOrigemLocal.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-          el.seloGps.textContent = `GPS ${localAtual.origem}`;
-          el.seloGps.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-        } else {
-          el.badgeOrigemLocal.textContent = 'Confirmar local';
-          el.badgeOrigemLocal.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-          el.seloGps.textContent = 'GPS detectado';
-          el.seloGps.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-        }
-        atualizarEstadoFormulario();
-      }
-
-      function solicitarGps() {
-        if (!navigator.geolocation) {
-          bloquearPorErroGps('GPS indisponível', 'Este navegador não suporta geolocalização.');
-          return;
-        }
-        el.btnSolicitarGps.disabled = true;
-        el.btnSolicitarGps.textContent = 'Localizando...';
-        el.gpsStatusTitulo.textContent = 'Obtendo GPS...';
-        el.gpsStatusMsg.textContent = 'Aguarde a permissão de localização do navegador/celular.';
-
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-            try {
-              const geo = await geocodificarReverso(lat, lng);
-              if (geo.pais !== 'BR') {
-                bloquearPorErroGps(
-                  'Acesso restrito ao Brasil (BR)',
-                  `Sua localização foi identificada fora do Brasil (${geo.pais || 'desconhecido'}). O cadastro é permitido apenas no Brasil.`
-                );
-                toast('Cadastro bloqueado: fora do Brasil.', true);
-              } else {
-                localAtual = {
-                  pais: 'BR',
-                  uf: geo.uf,
-                  cidade: geo.cidade,
-                  bairro: geo.bairro,
-                  lat,
-                  lng,
-                  origem: 'pendente'
-                };
-                el.painelCorrecaoLocal.classList.add('hidden');
-                exibirCardLocal();
-                toast('Localização no Brasil detectada! Confirme se está certo.');
-              }
-            } catch {
-              bloquearPorErroGps(
-                'Falha ao validar país (BR)',
-                'Não foi possível consultar o Nominatim/OpenStreetMap para confirmar se você está no Brasil. Verifique sua conexão e tente novamente.'
-              );
-              toast('Falha na geocodificação reversa.', true);
-            } finally {
-              el.btnSolicitarGps.disabled = false;
-              el.btnSolicitarGps.textContent = 'Permitir GPS';
-            }
-          },
-          (err) => {
-            const detalhe = err.code === 1
-              ? 'Permissão negada. Vá em Configurações do navegador/celular → Permissões do site → Localização → Permitir.'
-              : 'Não foi possível obter o sinal de GPS. Verifique se o serviço de localização está ligado e se o site está em HTTPS.';
-            bloquearPorErroGps('Localização não permitida', detalhe);
-            toast('GPS não permitido.', true);
-            el.btnSolicitarGps.disabled = false;
-            el.btnSolicitarGps.textContent = 'Permitir GPS';
-          },
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-        );
-      }
-
-      el.btnSolicitarGps.addEventListener('click', solicitarGps);
-
-      el.btnEstaCerto.addEventListener('click', () => {
-        if (!localAtual || localAtual.pais !== 'BR') return;
-        localAtual.origem = 'gps_confirmado';
-        el.painelCorrecaoLocal.classList.add('hidden');
-        exibirCardLocal();
-        toast('Local confirmado (gps_confirmado)!');
+    function renderOffers() {
+      const ufFilter = $('filtro-uf').value.trim().toUpperCase();
+      const now = Date.now();
+      const valid = state.offers.filter((o) => {
+        const notExpired = !o.expira_em || new Date(o.expira_em).getTime() > now;
+        const matchUf = !ufFilter || (o.uf || '').toUpperCase() === ufFilter;
+        return notExpired && matchUf;
       });
 
-      el.btnCorrigirLocal.addEventListener('click', () => {
-        if (!localAtual || localAtual.pais !== 'BR') return;
-        el.painelCorrecaoLocal.classList.toggle('hidden');
-      });
+      $('kpi-count').textContent = String(valid.length);
+      if (!valid.length) {
+        $('kpi-min').textContent = 'R$ 0,00';
+        $('kpi-avg').textContent = 'R$ 0,00';
+        $('offers-list').innerHTML = '<div class="sub">Sem ofertas ativas para o filtro atual.</div>';
+        return;
+      }
 
-      el.btnSalvarCorrecaoLocal.addEventListener('click', () => {
-        if (!localAtual || localAtual.pais !== 'BR') return;
-        const cidade = el.editCidade.value.trim();
-        const bairro = el.editBairro.value.trim();
-        const uf = el.editUf.value;
-        if (!cidade) {
-          toast('Informe a cidade para corrigir.', true);
-          return;
-        }
-        localAtual.uf = uf;
-        localAtual.cidade = cidade;
-        localAtual.bairro = bairro;
-        localAtual.origem = 'gps_corrigido';
-        el.painelCorrecaoLocal.classList.add('hidden');
-        exibirCardLocal();
-        toast('Local corrigido (gps_corrigido)!');
-      });
+      const prices = valid.map((o) => Number(o.preco_kg)).filter((n) => !Number.isNaN(n));
+      const min = Math.min(...prices);
+      const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+      $('kpi-min').textContent = `R$ ${min.toFixed(2).replace('.', ',')}`;
+      $('kpi-avg').textContent = `R$ ${avg.toFixed(2).replace('.', ',')}`;
 
-      function carregarLocal() {
-        try {
-          const bruto = localStorage.getItem(CHAVE_OFERTAS);
-          if (bruto === null) {
-            ofertas = EXEMPLOS_BR.map((x) => ({ ...x, denuncias: [...x.denuncias] }));
-            salvarLocal();
-          } else {
-            const parsed = JSON.parse(bruto);
-            ofertas = Array.isArray(parsed) ? filtrarUltimas24h(parsed) : [];
-            salvarLocal();
+      $('offers-list').innerHTML = valid.map((o) => {
+        const canRate = state.user && o.autor_id && o.autor_id !== state.user.id;
+        const buttons = [1, 2, 3, 4, 5].map((n) =>
+          `<button type="button" class="star-btn" data-rate="${o.id}" data-autor="${o.autor_id || ''}" data-stars="${n}" ${canRate ? '' : 'disabled'}>${n}★</button>`
+        ).join('');
+
+        return `
+          <article class="offer">
+            <div class="offer-top">
+              <strong>${o.corte || 'Corte'} · ${o.uf || 'BR'}</strong>
+              <span class="price">R$ ${Number(o.preco_kg).toFixed(2).replace('.', ',')}/kg</span>
+            </div>
+            <div class="sub">${o.local || 'Local não informado'}</div>
+            <div class="stars">${buttons}</div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function loadOffers() {
+      const { data, error } = await supabase
+        .from('precos_carne')
+        .select('*')
+        .order('criado_em', { ascending: false })
+        .limit(40);
+
+      if (!error && Array.isArray(data)) {
+        state.offers = data;
+      }
+      renderOffers();
+    }
+
+    $('btn-top-cadastro').addEventListener('click', () => {
+      $('cadastro-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!state.user) {
+        $('auth-nome').focus();
+      }
+    });
+
+    $('btn-gps').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        setMsg('offer-msg', 'GPS não suportado neste dispositivo.', 'err');
+        return;
+      }
+      $('gps-info').textContent = 'A obter localização...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const inBrazil = latitude >= -34.5 && latitude <= 5.5 && longitude >= -74 && longitude <= -32;
+          if (!inBrazil) {
+            state.gps = null;
+            $('badge-gps').textContent = 'Fora do Brasil';
+            $('badge-gps').className = 'badge warn';
+            setMsg('offer-msg', 'Publicação permitida apenas dentro do Brasil.', 'err');
+            return;
           }
-          confirmacoesLocais = JSON.parse(localStorage.getItem(CHAVE_CONF) || '{}') || {};
-          configSupabase = JSON.parse(localStorage.getItem(CHAVE_SB) || '{"url":"","key":""}') || { url: '', key: '' };
-        } catch {
-          ofertas = EXEMPLOS_BR.map((x) => ({ ...x, denuncias: [...x.denuncias] }));
-        }
+          state.gps = { latitude, longitude };
+          $('badge-gps').textContent = 'GPS ativo';
+          $('badge-gps').className = 'badge ok';
+          $('gps-info').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+          setMsg('offer-msg', 'Localização confirmada.', 'ok');
+        },
+        () => {
+          setMsg('offer-msg', 'Permissão de GPS negada ou indisponível.', 'err');
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    });
+
+    $('offer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) {
+        setMsg('offer-msg', 'Entra na tua conta antes de publicar.', 'err');
+        return;
+      }
+      if (!state.gps) {
+        setMsg('offer-msg', 'Ativa o GPS antes de publicar.', 'err');
+        return;
       }
 
-      function salvarLocal() {
-        try {
-          localStorage.setItem(CHAVE_OFERTAS, JSON.stringify(ofertas));
-          localStorage.setItem(CHAVE_CONF, JSON.stringify(confirmacoesLocais));
-        } catch (err) {
-          console.error(err);
-        }
-      }
-
-      function atualizarSeloModo(online, msg) {
-        if (online) {
-          el.seloModo.textContent = 'Online • Supabase';
-          el.seloModo.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-          el.indSync.textContent = msg || 'Sincronizado com Supabase';
-        } else {
-          el.seloModo.textContent = 'Local / Offline';
-          el.seloModo.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-          el.indSync.textContent = msg || 'Fallback localStorage ativo';
-        }
-      }
-
-      function normalizarLinha(r) {
-        return {
-          id: String(r.id),
-          uf: String(r.uf || 'BR'),
-          cidade: String(r.cidade || ''),
-          bairro: String(r.bairro || ''),
-          supermercado: String(r.supermercado ?? r.mercado ?? ''),
-          corte: String(r.corte || ''),
-          precoKg: Number(r.preco_kg ?? r.precoKg ?? 0),
-          lat: r.lat ?? null,
-          lng: r.lng ?? null,
-          origemLocalizacao: String(r.origem_localizacao ?? r.origemLocalizacao ?? 'gps_confirmado'),
-          termoAceito: r.termo_aceito !== false,
-          termoEm: String(r.termo_em || r.criado_em || ''),
-          confirmacoes: Number(r.confirmacoes || 0),
-          denuncias: Array.isArray(r.denuncias) ? r.denuncias : [],
-          autorId: r.autor_id ?? r.autorId ?? null
-        };
-      }
-
-      async function buscarSupabase() {
-        const url = (configSupabase.url || '').trim().replace(/\/+$/, '');
-        const key = (configSupabase.key || '').trim();
-        if (!url || !key) { atualizarSeloModo(false); return false; }
-        try {
-          const limiteIso = new Date(Date.now() - VINTE_QUATRO_HORAS).toISOString();
-          const resp = await fetch(`${url}/rest/v1/precos_carne?select=*&criado_em=gte.${encodeURIComponent(limiteIso)}&order=criado_em.desc`, {
-            headers: { apikey: key, Authorization: `Bearer ${key}` }
-          });
-          if (!resp.ok) throw new Error('HTTP');
-          const rows = await resp.json();
-          ofertas = Array.isArray(rows) ? filtrarUltimas24h(rows.map(normalizarLinha)) : [];
-          salvarLocal();
-          atualizarSeloModo(true);
-          return true;
-        } catch {
-          atualizarSeloModo(false, 'Fallback localStorage (sem conexão/config)');
-          return false;
-        }
-      }
-
-      async function inserirSupabase(o) {
-        const url = (configSupabase.url || '').trim().replace(/\/+$/, '');
-        const key = (configSupabase.key || '').trim();
-        if (!url || !key) return false;
-        try {
-          const resp = await fetch(`${url}/rest/v1/precos_carne`, {
-            method: 'POST',
-            headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-            body: JSON.stringify({
-              id: o.id, uf: o.uf, cidade: o.cidade, bairro: o.bairro,
-              supermercado: o.supermercado, corte: o.corte, preco_kg: o.precoKg,
-              lat: o.lat, lng: o.lng, origem_localizacao: o.origemLocalizacao,
-              termo_aceito: true, termo_em: o.termoEm, confirmacoes: 0, denuncias: []
-            })
-          });
-          return resp.ok;
-        } catch { return false; }
-      }
-
-      async function atualizarSupabase(o) {
-        const url = (configSupabase.url || '').trim().replace(/\/+$/, '');
-        const key = (configSupabase.key || '').trim();
-        if (!url || !key) return false;
-        try {
-          const resp = await fetch(`${url}/rest/v1/precos_carne?id=eq.${encodeURIComponent(o.id)}`, {
-            method: 'PATCH',
-            headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-            body: JSON.stringify({ confirmacoes: o.confirmacoes, denuncias: o.denuncias })
-          });
-          return resp.ok;
-        } catch { return false; }
-      }
-
-      function obterFiltradas() {
-        const uf = el.filtroUf.value;
-        const cidade = (el.filtroCidade.value || '').trim().toLowerCase();
-        const bairro = (el.filtroBairro.value || '').trim().toLowerCase();
-        const corte = el.filtroCorte.value;
-        const busca = (el.filtroBusca.value || '').trim().toLowerCase();
-        const ordem = el.ordenacao.value;
-
-        const lista = ofertas.filter((o) => {
-          if (uf && o.uf !== uf) return false;
-          if (cidade && !String(o.cidade || '').toLowerCase().includes(cidade)) return false;
-          if (bairro && !String(o.bairro || '').toLowerCase().includes(bairro)) return false;
-          if (corte && o.corte !== corte) return false;
-          if (busca && !String(o.supermercado || '').toLowerCase().includes(busca)) return false;
-          return true;
-        });
-
-        lista.sort((a, b) => {
-          if (ordem === 'recente') return String(b.termoEm || '').localeCompare(String(a.termoEm || ''));
-          if (ordem === 'confirmados') return Number(b.confirmacoes || 0) - Number(a.confirmacoes || 0);
-          return Number(a.precoKg) - Number(b.precoKg);
-        });
-        return lista;
-      }
-
-      function renderizar() {
-        const atualCorte = el.filtroCorte.value;
-        const cortes = Array.from(new Set(ofertas.map((o) => o.corte).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-        el.filtroCorte.innerHTML = '<option value="">Todos os cortes</option>' + cortes.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-        if (cortes.includes(atualCorte)) el.filtroCorte.value = atualCorte;
-
-        const filtradas = obterFiltradas();
-        el.indTotal.textContent = String(ofertas.length);
-
-        if (!filtradas.length) {
-          el.indMenor.textContent = 'R$ 0,00';
-          el.indMenorMeta.textContent = 'Sem ofertas no filtro';
-          el.indMedia.textContent = 'R$ 0,00';
-          el.indMediaMeta.textContent = '0 oferta(s)';
-          el.gradeOfertas.innerHTML = '';
-          el.estadoVazio.classList.remove('hidden');
-          return;
-        }
-
-        el.estadoVazio.classList.add('hidden');
-        const menor = filtradas.reduce((m, x) => (Number(x.precoKg) < Number(m.precoKg) ? x : m), filtradas[0]);
-        const media = filtradas.reduce((acc, x) => acc + Number(x.precoKg || 0), 0) / filtradas.length;
-
-        el.indMenor.textContent = moeda(menor.precoKg);
-        el.indMenorMeta.textContent = `${menor.corte} • ${menor.cidade}/${menor.uf}`;
-        el.indMedia.textContent = moeda(media);
-        el.indMediaMeta.textContent = `${filtradas.length} oferta(s)`;
-
-        el.gradeOfertas.innerHTML = filtradas.map((o) => {
-          const ehMenor = o.id === menor.id;
-          const qtdDen = Array.isArray(o.denuncias) ? o.denuncias.length : 0;
-          const jaConf = Boolean(confirmacoesLocais[o.id]);
-          const estrelasHtml = o.autorId
-            ? [1, 2, 3, 4, 5].map((n) => `
-                <button type="button" onclick="avaliarUsuario('${esc(o.autorId)}', ${n})" class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-amber-500/20 border border-zinc-700 text-[11px] text-amber-300" title="Avaliar com ${n} estrela(s)">
-                  ${n}★
-                </button>
-              `).join('')
-            : '<span class="text-[11px] text-zinc-500">Sem autor vinculado</span>';
-
-          return `
-            <article class="bg-zinc-950 border ${ehMenor ? 'border-emerald-500/60 ring-1 ring-emerald-500/30' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
-              <div class="space-y-1.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <h3 class="font-bold text-white text-base">${esc(o.corte)}</h3>
-                      ${ehMenor ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Menor preço</span>' : ''}
-                      ${qtdDen ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">${qtdDen} denúncia(s)</span>` : ''}
-                    </div>
-                    <p class="text-xs text-zinc-300">${esc(o.supermercado)}</p>
-                    <p class="text-[11px] text-zinc-400">${esc(o.bairro || 'Região')}, ${esc(o.cidade)}/${esc(o.uf)} • <span class="text-emerald-400/90">${esc(o.origemLocalizacao)}</span></p>
-                  </div>
-                  <p class="text-lg font-extrabold text-emerald-400 whitespace-nowrap">${moeda(o.precoKg)}<span class="text-[11px] font-medium text-zinc-400">/kg</span></p>
-                </div>
-                <div class="flex flex-wrap items-center gap-1 pt-1">
-                  <span class="text-[11px] text-zinc-400 mr-1">Reputação:</span>
-                  ${estrelasHtml}
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800/80">
-                <button type="button" data-confirmar="${esc(o.id)}" class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold border transition ${jaConf ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-200'}">
-                  Ainda vale? (${Number(o.confirmacoes || 0)})
-                </button>
-                <button type="button" data-denunciar="${esc(o.id)}" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-red-950/50 hover:bg-red-900/60 border border-red-800/60 text-red-200">
-                  Denunciar
-                </button>
-              </div>
-            </article>
-          `;
-        }).join('');
-      }
-
-      el.formCadastro.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!localAtual || localAtual.pais !== 'BR' || !['gps_confirmado', 'gps_corrigido'].includes(localAtual.origem)) {
-          toast('Permita o GPS no Brasil e confirme o local primeiro.', true);
-          return;
-        }
-        if (!el.aceiteResponsabilidade.checked) {
-          toast('Aceite o termo de responsabilidade.', true);
-          return;
-        }
-        const precoKg = parseFloat(el.campoPrecoKg.value);
-        if (!Number.isFinite(precoKg) || precoKg <= 0) {
-          toast('Informe um preço por kg válido.', true);
-          return;
-        }
-
-        const autorId = typeof window.obterUsuarioAtualId === 'function' ? await window.obterUsuarioAtualId() : null;
-
-        const nova = {
-          id: 'br-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          uf: localAtual.uf,
-          cidade: localAtual.cidade,
-          bairro: localAtual.bairro,
-          supermercado: el.campoSupermercado.value.trim(),
-          corte: el.campoCarne.value.trim(),
-          precoKg: Number(precoKg.toFixed(2)),
-          lat: localAtual.lat,
-          lng: localAtual.lng,
-          origemLocalizacao: localAtual.origem,
-          termoAceito: true,
-          termoEm: new Date().toISOString(),
-          confirmacoes: 0,
-          denuncias: [],
-          autorId
-        };
-
-        ofertas.unshift(nova);
-        salvarLocal();
-        renderizar();
-        const okOnline = await inserirSupabase(nova);
-        toast(okOnline ? 'Publicado no Supabase!' : 'Salvo no localStorage.');
-        el.campoSupermercado.value = '';
-        el.campoCarne.value = '';
-        el.campoPrecoKg.value = '';
-      });
-
-      el.gradeOfertas.addEventListener('click', async (e) => {
-        const btnConf = e.target.closest('[data-confirmar]');
-        if (btnConf) {
-          const id = btnConf.getAttribute('data-confirmar');
-          if (confirmacoesLocais[id]) { toast('Você já confirmou esta oferta.'); return; }
-          const o = ofertas.find((x) => x.id === id);
-          if (!o) return;
-          o.confirmacoes = Number(o.confirmacoes || 0) + 1;
-          confirmacoesLocais[id] = true;
-          salvarLocal();
-          renderizar();
-          await atualizarSupabase(o);
-          toast('Confirmação registrada!');
-          return;
-        }
-        const btnDen = e.target.closest('[data-denunciar]');
-        if (btnDen) {
-          const id = btnDen.getAttribute('data-denunciar');
-          const o = ofertas.find((x) => x.id === id);
-          if (!o) return;
-          denunciaAlvoId = id;
-          el.denunciaResumo.textContent = `${o.corte} • ${o.supermercado} (${o.cidade}/${o.uf}) — ${moeda(o.precoKg)}/kg`;
-          el.modalDenuncia.classList.remove('hidden');
-          el.modalDenuncia.classList.add('flex');
-        }
-      });
-
-      el.btnCancelarDenuncia.addEventListener('click', () => {
-        denunciaAlvoId = null;
-        el.modalDenuncia.classList.add('hidden');
-        el.modalDenuncia.classList.remove('flex');
-      });
-      el.btnConfirmarDenuncia.addEventListener('click', async () => {
-        if (!denunciaAlvoId) return;
-        const o = ofertas.find((x) => x.id === denunciaAlvoId);
-        if (!o) return;
-        o.denuncias = Array.isArray(o.denuncias) ? o.denuncias : [];
-        o.denuncias.push({ motivo: el.motivoDenuncia.value, em: new Date().toISOString() });
-        salvarLocal();
-        renderizar();
-        await atualizarSupabase(o);
-        denunciaAlvoId = null;
-        el.modalDenuncia.classList.add('hidden');
-        el.modalDenuncia.classList.remove('flex');
-        toast('Denúncia registrada!');
-      });
-
-      [el.filtroUf, el.filtroCidade, el.filtroBairro, el.filtroCorte, el.filtroBusca, el.ordenacao].forEach((i) => {
-        i.addEventListener('input', renderizar);
-        i.addEventListener('change', renderizar);
-      });
-
-      el.btnExportarJson.addEventListener('click', () => {
-        baixar('preco-de-carne-gps.json', JSON.stringify(ofertas, null, 2), 'application/json;charset=utf-8;');
-        toast('JSON exportado!');
-      });
-      el.btnExportarCsv.addEventListener('click', () => {
-        const cols = ['id','uf','cidade','bairro','supermercado','corte','preco_kg','lat','lng','origem_localizacao','termo_aceito','termo_em','confirmacoes','denuncias_qtd'];
-        const linhas = ofertas.map((o) => [
-          o.id, o.uf, o.cidade, o.bairro, o.supermercado, o.corte, Number(o.precoKg || 0).toFixed(2),
-          o.lat ?? '', o.lng ?? '', o.origemLocalizacao, o.termoAceito ? 'sim' : 'não',
-          o.termoEm || '', Number(o.confirmacoes || 0), Array.isArray(o.denuncias) ? o.denuncias.length : 0
-        ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'));
-        baixar('preco-de-carne-gps.csv', '\uFEFF' + [cols.join(';'), ...linhas].join('\n'), 'text/csv;charset=utf-8;');
-        toast('CSV exportado!');
-      });
-      el.inputImportarJson.addEventListener('change', (e) => {
-        const arq = e.target.files && e.target.files[0];
-        if (!arq) return;
-        const r = new FileReader();
-        r.onload = () => {
-          try {
-            const dados = JSON.parse(String(r.result || '[]'));
-            if (!Array.isArray(dados)) throw new Error('inválido');
-            ofertas = filtrarUltimas24h(dados.map((item, i) => normalizarLinha({ ...item, id: item.id || `imp-${Date.now()}-${i}` })));
-            salvarLocal();
-            renderizar();
-            toast('JSON importado!');
-          } catch { toast('JSON inválido.', true); }
-        };
-        r.readAsText(arq);
-        e.target.value = '';
-      });
-      el.btnExemplos.addEventListener('click', () => {
-        ofertas = EXEMPLOS_BR.map((x) => ({ ...x, denuncias: [...x.denuncias] }));
-        salvarLocal();
-        renderizar();
-        toast('Exemplos BR carregados.');
-      });
-
-      el.btnAbrirNovaAba.addEventListener('click', () => {
-        try {
-          const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const win = window.open(url, '_blank', 'noopener,noreferrer');
-          if (!win) toast('Pop-up bloqueado; use "Baixar index.html".', true);
-          setTimeout(() => URL.revokeObjectURL(url), 15000);
-        } catch { toast('Falha ao abrir nova aba.', true); }
-      });
-      el.btnBaixarHtml.addEventListener('click', () => {
-        baixar('index.html', '<!DOCTYPE html>\n' + document.documentElement.outerHTML, 'text/html;charset=utf-8;');
-        toast('index.html baixado!');
-      });
-
-      el.btnAbrirSupabase.addEventListener('click', () => {
-        el.sbUrl.value = configSupabase.url || '';
-        el.sbKey.value = configSupabase.key || '';
-        el.modalSupabase.classList.remove('hidden');
-        el.modalSupabase.classList.add('flex');
-      });
-      el.btnFecharSupabase.addEventListener('click', () => {
-        el.modalSupabase.classList.add('hidden');
-        el.modalSupabase.classList.remove('flex');
-      });
-      el.btnSalvarSupabase.addEventListener('click', async () => {
-        configSupabase = { url: el.sbUrl.value.trim(), key: el.sbKey.value.trim() };
-        localStorage.setItem(CHAVE_SB, JSON.stringify(configSupabase));
-        const ok = await buscarSupabase();
-        renderizar();
-        toast(ok ? 'Conectado ao Supabase!' : 'Sem conexão; mantido localStorage.', !ok);
-      });
-      el.btnLimparSupabase.addEventListener('click', () => {
-        configSupabase = { url: '', key: '' };
-        el.sbUrl.value = '';
-        el.sbKey.value = '';
-        localStorage.setItem(CHAVE_SB, JSON.stringify(configSupabase));
-        atualizarSeloModo(false);
-        toast('Modo localStorage ativado.');
-      });
-      el.btnCopiarSql.addEventListener('click', () => copiar(el.codigoSql.textContent, 'SQL copiado!'));
-      el.btnSincronizar.addEventListener('click', async () => {
-        const ok = await buscarSupabase();
-        renderizar();
-        toast(ok ? 'Sincronizado!' : 'Usando localStorage.');
-      });
-
-      el.btnAbrirAvisos.addEventListener('click', () => {
-        el.modalAvisos.classList.remove('hidden');
-        el.modalAvisos.classList.add('flex');
-      });
-      el.btnFecharAvisos.addEventListener('click', () => {
-        el.modalAvisos.classList.add('hidden');
-        el.modalAvisos.classList.remove('flex');
-      });
-
-      verificarAmbiente();
-      popularUfs();
-      carregarLocal();
-      renderizar();
-      atualizarEstadoFormulario();
-      buscarSupabase().then(() => renderizar());
-    })();
-  </script>
-
-  <script>
-    (() => {
-      const SUPABASE_URL = 'https://hmlygodrxhixqmpwshsn.supabase.co';
-      const SUPABASE_ANON_KEY = 'sb_publishable_MFQDMSBnWfFaMmHc9WkPvQ_jdu324MA';
-      const sbAuth = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-      const msg = (t) => {
-        const el = document.getElementById('auth-msg');
-        if (el) el.textContent = t;
+      const payload = {
+        corte: $('corte').value,
+        preco_kg: Number($('preco').value),
+        uf: $('uf').value.trim().toUpperCase(),
+        local: $('local').value.trim(),
+        autor_id: state.user.id,
+        lat: state.gps.latitude,
+        lng: state.gps.longitude,
+        criado_em: new Date().toISOString(),
+        expira_em: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
       };
 
-      window.obterUsuarioAtualId = async function obterUsuarioAtualId() {
-        const { data: { user } } = await sbAuth.auth.getUser();
-        return user ? user.id : null;
-      };
+      const { error } = await supabase.from('precos_carne').insert(payload);
+      if (error) {
+        setMsg('offer-msg', `Erro ao publicar: ${error.message}`, 'err');
+        return;
+      }
+      $('offer-form').reset();
+      setMsg('offer-msg', 'Oferta publicada com validade de 24h.', 'ok');
+      await loadOffers();
+    });
 
-      window.fazerCadastro = async function fazerCadastro() {
-        const nome = document.getElementById('auth-nome').value.trim() || 'Usuário';
-        const email = document.getElementById('auth-email').value.trim();
-        const password = document.getElementById('auth-senha').value;
+    $('offers-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-rate]');
+      if (!btn || !state.user) return;
+      const autorId = btn.dataset.autor;
+      const estrelas = Number(btn.dataset.stars);
+      const ofertaId = btn.dataset.rate;
 
-        const { data, error } = await sbAuth.auth.signUp({ email, password });
-        if (error) return msg('Erro ao cadastrar: ' + error.message);
-
-        if (data.user) {
-          await sbAuth.from('perfis').upsert({ id: data.user.id, nome });
-        }
-        msg('Conta criada! Agora você já está conectado.');
-        await atualizarUI();
-      };
-
-      window.fazerLogin = async function fazerLogin() {
-        const email = document.getElementById('auth-email').value.trim();
-        const password = document.getElementById('auth-senha').value;
-
-        const { error } = await sbAuth.auth.signInWithPassword({ email, password });
-        if (error) return msg('Erro ao entrar: ' + error.message);
-
-        msg('Login feito com sucesso!');
-        await atualizarUI();
-      };
-
-      window.fazerLogout = async function fazerLogout() {
-        await sbAuth.auth.signOut();
-        msg('Você saiu da conta.');
-        await atualizarUI();
-      };
-
-      window.avaliarUsuario = async function avaliarUsuario(avaliadoId, nota) {
-        const { data: { user } } = await sbAuth.auth.getUser();
-        if (!user) return msg('Faça login para avaliar.');
-        if (user.id === avaliadoId) return msg('Você não pode avaliar a si mesmo.');
-
-        const { error } = await sbAuth
-          .from('avaliacoes_usuarios')
-          .upsert(
-            { avaliado_id: avaliadoId, avaliador_id: user.id, nota },
-            { onConflict: 'avaliado_id,avaliador_id' }
-          );
-
-        if (error) return msg('Erro ao avaliar: ' + error.message);
-        msg(`Avaliação de ${nota} ★ enviada!`);
-        await atualizarUI();
-      };
-
-      async function buscarReputacao(userId) {
-        const { data } = await sbAuth
-          .from('reputacao_usuarios')
-          .select('media_estrelas, total_avaliacoes')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (!data) return 'Sem avaliações';
-        return `${data.media_estrelas} ★ (${data.total_avaliacoes} avaliações)`;
+      if (!autorId || autorId === state.user.id) {
+        setMsg('auth-msg', 'Não podes avaliar a tua própria oferta.', 'err');
+        return;
       }
 
-      async function atualizarUI() {
-        const { data: { user } } = await sbAuth.auth.getUser();
-        const divOff = document.getElementById('area-deslogado');
-        const divOn = document.getElementById('area-logado');
-        if (!divOff || !divOn) return;
-
-        if (!user) {
-          divOff.classList.remove('hidden');
-          divOn.classList.add('hidden');
-          return;
-        }
-
-        divOff.classList.add('hidden');
-        divOn.classList.remove('hidden');
-
-        const { data: perfil } = await sbAuth
-          .from('perfis')
-          .select('nome')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        document.getElementById('usuario-nome').textContent = perfil?.nome || user.email;
-        document.getElementById('usuario-reputacao').textContent = await buscarReputacao(user.id);
-      }
-
-      sbAuth.auth.onAuthStateChange(() => {
-        atualizarUI();
+      const { error } = await supabase.from('avaliacoes_reputacao').insert({
+        avaliador_id: state.user.id,
+        avaliado_id: autorId,
+        oferta_id: ofertaId,
+        estrelas
       });
 
-      atualizarUI();
-    })();
+      if (error) {
+        setMsg('auth-msg', `Erro ao avaliar: ${error.message}`, 'err');
+        return;
+      }
+      setMsg('auth-msg', `Avaliação de ${estrelas}★ registada.`, 'ok');
+      await loadProfile(state.user.id);
+    });
+
+    $('btn-signup').addEventListener('click', async () => {
+      const nome = $('auth-nome').value.trim();
+      const email = $('auth-email').value.trim();
+      const password = $('auth-senha').value;
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { nome } }
+      });
+      if (error) {
+        setMsg('auth-msg', error.message, 'err');
+        return;
+      }
+      setMsg('auth-msg', 'Conta criada. Verifica o e-mail se a confirmação estiver ativa.', 'ok');
+    });
+
+    $('btn-login').addEventListener('click', async () => {
+      const email = $('auth-email').value.trim();
+      const password = $('auth-senha').value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setMsg('auth-msg', error.message, 'err');
+        return;
+      }
+      setMsg('auth-msg', 'Sessão iniciada.', 'ok');
+    });
+
+    $('btn-logout').addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      setMsg('auth-msg', 'Sessão encerrada.', 'ok');
+    });
+
+    $('btn-refresh').addEventListener('click', loadOffers);
+    $('filtro-uf').addEventListener('input', renderOffers);
+    window.addEventListener('online', updateNetBadge);
+    window.addEventListener('offline', updateNetBadge);
+
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      state.user = session?.user || null;
+      await loadProfile(state.user?.id);
+      renderAuth();
+      renderOffers();
+    });
+
+    updateNetBadge();
+    const { data: { session } } = await supabase.auth.getSession();
+    state.user = session?.user || null;
+    await loadProfile(state.user?.id);
+    renderAuth();
+    await loadOffers();
   </script>
 </body>
 </html>
