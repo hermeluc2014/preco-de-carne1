@@ -152,6 +152,40 @@
       </div>
     </header>
 
+    <section id="cadastro-usuario" class="card">
+      <h2 style="margin:0 0 8px;font-size:1rem;">Cadastro do usuário</h2>
+      <div id="auth-logged-out">
+        <div class="grid-2">
+          <div>
+            <label for="auth-nome">Nome público</label>
+            <input id="auth-nome" placeholder="Como vais aparecer" />
+          </div>
+          <div>
+            <label for="auth-email">E-mail</label>
+            <input id="auth-email" type="email" placeholder="voce@exemplo.com" />
+          </div>
+          <div>
+            <label for="auth-senha">Senha (mín. 6 caracteres)</label>
+            <input id="auth-senha" type="password" placeholder="••••••••" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="primary" id="btn-signup">Criar conta</button>
+          <button type="button" id="btn-login">Entrar</button>
+        </div>
+      </div>
+
+      <div id="auth-logged-in" style="display:none;">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <strong>Conectado:</strong> <span id="auth-user-label"></span>
+          </div>
+          <button type="button" class="ghost" id="btn-logout">Sair</button>
+        </div>
+      </div>
+      <div id="auth-msg" class="msg"></div>
+    </section>
+
     <section class="card grid-3">
       <div class="kpi"><small>Menor preço / kg</small><strong id="kpi-min">R$ 0,00</strong></div>
       <div class="kpi"><small>Média / kg</small><strong id="kpi-avg">R$ 0,00</strong></div>
@@ -214,40 +248,6 @@
       </div>
       <div id="offers-list" class="grid-2"></div>
     </section>
-
-    <section id="cadastro-usuario" class="card">
-      <h2 style="margin:0 0 8px;font-size:1rem;">Cadastro do usuário</h2>
-      <div id="auth-logged-out">
-        <div class="grid-2">
-          <div>
-            <label for="auth-nome">Nome público</label>
-            <input id="auth-nome" placeholder="Como vais aparecer" />
-          </div>
-          <div>
-            <label for="auth-email">E-mail</label>
-            <input id="auth-email" type="email" placeholder="voce@exemplo.com" />
-          </div>
-          <div>
-            <label for="auth-senha">Senha (mín. 6 caracteres)</label>
-            <input id="auth-senha" type="password" placeholder="••••••••" />
-          </div>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button type="button" class="primary" id="btn-signup">Criar conta</button>
-          <button type="button" id="btn-login">Entrar</button>
-        </div>
-      </div>
-
-      <div id="auth-logged-in" style="display:none;">
-        <div class="row" style="justify-content:space-between;">
-          <div>
-            <strong>Conectado:</strong> <span id="auth-user-label"></span>
-          </div>
-          <button type="button" class="ghost" id="btn-logout">Sair</button>
-        </div>
-      </div>
-      <div id="auth-msg" class="msg"></div>
-    </section>
   </div>
 
   <script type="module">
@@ -281,6 +281,7 @@
 
     const SUPABASE_URL = 'https://hmlygodrxhixqmpwshsn.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_MFQDMSBnWfFaMmHc9WkPvQ_jdu324MA';
+    const APP_REDIRECT_URL = 'https://hermeluc2014.github.io/preco-de-carne1/';
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -470,10 +471,13 @@
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { nome } }
+        options: {
+          data: { nome },
+          emailRedirectTo: APP_REDIRECT_URL
+        }
       });
       if (error) return setMsg('auth-msg', error.message, 'err');
-      setMsg('auth-msg', 'Conta criada. Verifica o e-mail se a confirmação estiver ativa.', 'ok');
+      setMsg('auth-msg', 'Conta criada. Verifica o e-mail para confirmar.', 'ok');
     });
 
     $('btn-login').addEventListener('click', async () => {
