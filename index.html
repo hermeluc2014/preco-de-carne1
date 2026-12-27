@@ -68,6 +68,7 @@
     }
     .badge.ok { color: #86efac; border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.12); }
     .badge.warn { color: #fcd34d; border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.12); }
+    .badge.master { color: #fda4af; border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.18); }
 
     .card {
       background: var(--card);
@@ -107,6 +108,13 @@
     }
     button.primary { background: var(--accent); border-color: transparent; color: #fff; }
     button.ghost { background: transparent; }
+    button.danger {
+      background: rgba(239,68,68,.16);
+      border-color: rgba(239,68,68,.45);
+      color: #fca5a5;
+      padding: 5px 10px;
+      font-size: .8rem;
+    }
     button.top-cta {
       padding: 7px 12px;
       border-radius: 999px;
@@ -127,6 +135,7 @@
       gap: 8px;
     }
     .offer-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .offer-foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
     .price { font-size: 1.15rem; font-weight: 700; color: #86efac; }
     .stars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .star-btn { padding: 5px 9px; font-size: .82rem; }
@@ -147,6 +156,7 @@
       </div>
       <div class="badges">
         <button type="button" id="btn-top-cadastro" class="top-cta">Cadastre-se</button>
+        <span id="badge-role" class="badge master" style="display:none;">MASTER</span>
         <span id="badge-net" class="badge">A verificar ligação</span>
         <span id="badge-gps" class="badge warn">GPS pendente</span>
       </div>
@@ -184,6 +194,20 @@
         </div>
       </div>
       <div id="auth-msg" class="msg"></div>
+    </section>
+
+    <section id="master-panel" class="card" style="display:none;">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h2 style="margin:0;font-size:1rem;">Painel Master</h2>
+        <span class="badge master">Acesso total de moderação</span>
+      </div>
+      <div class="sub">
+        Você pode excluir qualquer oferta (inclusive de outros usuários) e limpar registros expirados diretamente na lista.
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" id="btn-clean-expired">Excluir expiradas visíveis</button>
+      </div>
+      <div id="master-msg" class="msg"></div>
     </section>
 
     <section class="card grid-3">
@@ -295,6 +319,7 @@
 
     const state = { user: null, profile: null, gps: null, offers: [] };
     const $ = (id) => document.getElementById(id);
+    const isMaster = () => state.profile?.role === 'master';
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -327,7 +352,7 @@
       if (!userId) { state.profile = null; return; }
       const { data } = await supabase
         .from('perfis')
-        .select('id, nome, reputacao_media, total_avaliacoes')
+        .select('id, nome, reputacao_media, total_avaliacoes, role')
         .eq('id', userId)
         .maybeSingle();
       state.profile = data || null;
@@ -335,11 +360,15 @@
 
     function renderAuth() {
       const loggedIn = Boolean(state.user);
+      const master = isMaster();
       $('auth-logged-out').style.display = loggedIn ? 'none' : 'block';
       $('auth-logged-in').style.display = loggedIn ? 'block' : 'none';
+      $('badge-role').style.display = master ? 'inline-flex' : 'none';
+      $('master-panel').style.display = master ? 'block' : 'none';
+
       if (loggedIn) {
         const nome = state.profile?.nome || state.user.user_metadata?.nome || state.user.email;
-        $('auth-user-label').textContent = `${nome} (${state.user.email})`;
+        $('auth-user-label').textContent = `${nome} (${state.user.email})${master ? ' · MASTER' : ''}`;
         $('btn-top-cadastro').textContent = nome.split(' ')[0] || 'Minha conta';
       } else {
         $('btn-top-cadastro').textContent = 'Cadastre-se';
@@ -350,30 +379,38 @@
       const ufFilter = $('filtro-uf').value.trim().toUpperCase();
       const espFilter = $('filtro-especie').value;
       const now = Date.now();
+      const master = isMaster();
 
       const valid = state.offers.filter((o) => {
         const notExpired = !o.expira_em || new Date(o.expira_em).getTime() > now;
         const matchUf = !ufFilter || (o.uf || '').toUpperCase() === ufFilter;
         const matchEsp = !espFilter || (o.especie || '') === espFilter;
-        return notExpired && matchUf && matchEsp;
+        return (master || notExpired) && matchUf && matchEsp;
       });
 
-      $('kpi-count').textContent = String(valid.length);
-      if (!valid.length) {
+      const activeOnly = valid.filter((o) => !o.expira_em || new Date(o.expira_em).getTime() > now);
+      $('kpi-count').textContent = String(activeOnly.length);
+      if (!activeOnly.length) {
         $('kpi-min').textContent = 'R$ 0,00';
         $('kpi-avg').textContent = 'R$ 0,00';
-        $('offers-list').innerHTML = '<div class="sub">Sem ofertas ativas para o filtro atual.</div>';
+      } else {
+        const prices = activeOnly.map((o) => Number(o.preco_kg)).filter((n) => !Number.isNaN(n));
+        const min = Math.min(...prices);
+        const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+        $('kpi-min').textContent = `R$ ${min.toFixed(2).replace('.', ',')}`;
+        $('kpi-avg').textContent = `R$ ${avg.toFixed(2).replace('.', ',')}`;
+      }
+
+      if (!valid.length) {
+        $('offers-list').innerHTML = '<div class="sub">Sem ofertas para o filtro atual.</div>';
         return;
       }
 
-      const prices = valid.map((o) => Number(o.preco_kg)).filter((n) => !Number.isNaN(n));
-      const min = Math.min(...prices);
-      const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
-      $('kpi-min').textContent = `R$ ${min.toFixed(2).replace('.', ',')}`;
-      $('kpi-avg').textContent = `R$ ${avg.toFixed(2).replace('.', ',')}`;
-
       $('offers-list').innerHTML = valid.map((o) => {
         const canRate = state.user && o.autor_id && o.autor_id !== state.user.id;
+        const canDelete = master || (state.user && o.autor_id && o.autor_id === state.user.id);
+        const isExpired = o.expira_em && new Date(o.expira_em).getTime() <= now;
+
         const buttons = [1, 2, 3, 4, 5].map((n) =>
           `<button type="button" class="star-btn" data-rate="${escapeHtml(o.id)}" data-autor="${escapeHtml(o.autor_id || '')}" data-stars="${n}" ${canRate ? '' : 'disabled'}>${n}★</button>`
         ).join('');
@@ -381,11 +418,14 @@
         const localText = escapeHtml(o.local || 'Local não informado');
         const bairroText = o.bairro ? ` · ${escapeHtml(o.bairro)}` : '';
         const enderecoText = o.endereco ? escapeHtml(o.endereco) : 'Endereço não informado.';
+        const deleteBtn = canDelete
+          ? `<button type="button" class="danger" data-delete="${escapeHtml(o.id)}">Excluir</button>`
+          : '';
 
         return `
           <article class="offer">
             <div class="offer-top">
-              <strong>${escapeHtml(o.especie ? o.especie + ' · ' : '')}${escapeHtml(o.corte || 'Corte')} · ${escapeHtml(o.uf || 'BR')}</strong>
+              <strong>${escapeHtml(o.especie ? o.especie + ' · ' : '')}${escapeHtml(o.corte || 'Corte')} · ${escapeHtml(o.uf || 'BR')}${isExpired ? ' · EXPIRADA' : ''}</strong>
               <span class="price">R$ ${Number(o.preco_kg).toFixed(2).replace('.', ',')}/kg</span>
             </div>
             <div class="sub">${localText}${bairroText}</div>
@@ -393,7 +433,10 @@
               <summary class="sub" style="cursor:pointer;">▾ Ver endereço</summary>
               <div class="sub" style="margin-top:6px;">${enderecoText}</div>
             </details>
-            <div class="stars">${buttons}</div>
+            <div class="offer-foot">
+              <div class="stars">${buttons}</div>
+              ${deleteBtn}
+            </div>
           </article>
         `;
       }).join('');
@@ -472,6 +515,17 @@
     });
 
     $('offers-list').addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('button[data-delete]');
+      if (delBtn) {
+        if (!state.user) return setMsg('offer-msg', 'Entre na sua conta para excluir.', 'err');
+        const ofertaId = delBtn.dataset.delete;
+        const { error } = await supabase.from('precos_carne').delete().eq('id', ofertaId);
+        if (error) return setMsg('offer-msg', `Erro ao excluir: ${error.message}`, 'err');
+        setMsg('offer-msg', 'Oferta excluída.', 'ok');
+        await loadOffers();
+        return;
+      }
+
       const btn = e.target.closest('button[data-rate]');
       if (!btn || !state.user) return;
       const autorId = btn.dataset.autor;
@@ -489,6 +543,21 @@
       if (error) return setMsg('auth-msg', `Erro ao avaliar: ${error.message}`, 'err');
       setMsg('auth-msg', `Avaliação de ${estrelas}★ registada.`, 'ok');
       await loadProfile(state.user.id);
+    });
+
+    $('btn-clean-expired').addEventListener('click', async () => {
+      if (!isMaster()) return;
+      const now = Date.now();
+      const expiredIds = state.offers
+        .filter((o) => o.expira_em && new Date(o.expira_em).getTime() <= now)
+        .map((o) => o.id);
+      if (!expiredIds.length) {
+        return setMsg('master-msg', 'Nenhuma oferta expirada na lista atual.', 'ok');
+      }
+      const { error } = await supabase.from('precos_carne').delete().in('id', expiredIds);
+      if (error) return setMsg('master-msg', `Erro ao limpar: ${error.message}`, 'err');
+      setMsg('master-msg', `${expiredIds.length} oferta(s) expirada(s) removida(s).`, 'ok');
+      await loadOffers();
     });
 
     $('btn-signup').addEventListener('click', async () => {
