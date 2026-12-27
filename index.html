@@ -218,8 +218,16 @@
           <input id="uf" maxlength="2" placeholder="Ex.: RJ" required />
         </div>
         <div style="grid-column: 1 / -1;">
-          <label for="local">Estabelecimento / Bairro</label>
+          <label for="local">Estabelecimento</label>
           <input id="local" placeholder="Ex.: Açougue do Bairro" required />
+        </div>
+        <div>
+          <label for="bairro">Bairro</label>
+          <input type="text" id="bairro" placeholder="Ex.: Vila Valqueire" required />
+        </div>
+        <div>
+          <label for="endereco">Endereço completo</label>
+          <input type="text" id="endereco" placeholder="Rua, nº, referência" />
         </div>
         <div class="row" style="grid-column: 1 / -1;">
           <button type="button" id="btn-gps">Ativar GPS</button>
@@ -287,6 +295,15 @@
 
     const state = { user: null, profile: null, gps: null, offers: [] };
     const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function populateCortes() {
       const especie = $('especie').value;
@@ -358,16 +375,24 @@
       $('offers-list').innerHTML = valid.map((o) => {
         const canRate = state.user && o.autor_id && o.autor_id !== state.user.id;
         const buttons = [1, 2, 3, 4, 5].map((n) =>
-          `<button type="button" class="star-btn" data-rate="${o.id}" data-autor="${o.autor_id || ''}" data-stars="${n}" ${canRate ? '' : 'disabled'}>${n}★</button>`
+          `<button type="button" class="star-btn" data-rate="${escapeHtml(o.id)}" data-autor="${escapeHtml(o.autor_id || '')}" data-stars="${n}" ${canRate ? '' : 'disabled'}>${n}★</button>`
         ).join('');
+
+        const localText = escapeHtml(o.local || 'Local não informado');
+        const bairroText = o.bairro ? ` · ${escapeHtml(o.bairro)}` : '';
+        const enderecoText = o.endereco ? escapeHtml(o.endereco) : 'Endereço não informado.';
 
         return `
           <article class="offer">
             <div class="offer-top">
-              <strong>${o.especie ? o.especie + ' · ' : ''}${o.corte || 'Corte'} · ${o.uf || 'BR'}</strong>
+              <strong>${escapeHtml(o.especie ? o.especie + ' · ' : '')}${escapeHtml(o.corte || 'Corte')} · ${escapeHtml(o.uf || 'BR')}</strong>
               <span class="price">R$ ${Number(o.preco_kg).toFixed(2).replace('.', ',')}/kg</span>
             </div>
-            <div class="sub">${o.local || 'Local não informado'}</div>
+            <div class="sub">${localText}${bairroText}</div>
+            <details>
+              <summary class="sub" style="cursor:pointer;">▾ Ver endereço</summary>
+              <div class="sub" style="margin-top:6px;">${enderecoText}</div>
+            </details>
             <div class="stars">${buttons}</div>
           </article>
         `;
@@ -429,6 +454,8 @@
         preco_kg: Number($('preco').value),
         uf: $('uf').value.trim().toUpperCase(),
         local: $('local').value.trim(),
+        bairro: $('bairro').value.trim(),
+        endereco: $('endereco').value.trim() || null,
         autor_id: state.user.id,
         lat: state.gps.latitude,
         lng: state.gps.longitude,
