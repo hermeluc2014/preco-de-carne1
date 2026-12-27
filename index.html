@@ -391,6 +391,7 @@
 
     function setMsg(id, text, type = '') {
       const el = $(id);
+      if (!el) return;
       el.textContent = text;
       el.className = `msg ${type}`.trim();
     }
@@ -403,11 +404,12 @@
 
     async function loadProfile(userId) {
       if (!userId) { state.profile = null; return; }
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('perfis')
         .select('id, nome, reputacao_media, total_avaliacoes, role, can_consult, can_edit, can_delete')
         .eq('id', userId)
         .maybeSingle();
+      if (error) throw error;
       state.profile = data || null;
     }
 
@@ -625,7 +627,8 @@
     $('btn-load-users').addEventListener('click', loadUsersForPerms);
 
     $('especie').addEventListener('change', populateCortes);
-    $('btn-top-cadastro').addEventListener('click', () => {$('cadastro-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('btn-top-cadastro').addEventListener('click', () => {
+      $('cadastro-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
       if (!state.user) $('auth-nome').focus();
     });
 
@@ -641,13 +644,15 @@
           const inBrazil = latitude >= -34.5 && latitude <= 5.5 && longitude >= -74 && longitude <= -32;
           if (!inBrazil) {
             state.gps = null;
-            $('badge-gps').textContent = 'Fora do Brasil';$('badge-gps').className = 'badge warn';
+            $('badge-gps').textContent = 'Fora do Brasil';
+            $('badge-gps').className = 'badge warn';
             setMsg('offer-msg', 'Publicação permitida apenas dentro do Brasil.', 'err');
             return;
           }
           state.gps = { latitude, longitude };
           $('badge-gps').textContent = 'GPS ativo';
-          $('badge-gps').className = 'badge ok';$('gps-info').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+          $('badge-gps').className = 'badge ok';
+          $('gps-info').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
           setMsg('offer-msg', 'Localização confirmada.', 'ok');
         },
         () => setMsg('offer-msg', 'Permissão de GPS negada ou indisponível.', 'err'),
@@ -737,4 +742,129 @@
       const estrelas = Number(btn.dataset.stars);
       const ofertaId = btn.dataset.rate;
       if (!autorId || autorId === state.user.id) {
-        return setMsg('auth-msg', '
+        return setMsg('auth-msg', 'Não podes avaliar a tua própria oferta.', 'err');
+      }
+      const { error } = await supabase.from('avaliacoes_reputacao').insert({
+        avaliador_id: state.user.id,
+        avaliado_id: autorId,
+        oferta_id: ofertaId,
+        estrelas
+      });
+      if (error) return setMsg('auth-msg', `Erro ao avaliar: ${error.message}`, 'err');
+      setMsg('auth-msg', `Avaliação de ${estrelas}★ registada.`, 'ok');
+      await loadProfile(state.user.id);
+    });
+
+    $('btn-clean-expired').addEventListener('click', async () => {
+      if (!isMaster() && !canDeleteAny()) return;
+      const now = Date.now();
+      const expiredIds = state.offers
+        .filter((o) => o.expira_em && new Date(o.expira_em).getTime() <= now)
+        .map((o) => o.id);
+      if (!expiredIds.length) {
+        return setMsg('master-msg', 'Nenhuma oferta expirada na lista atual.', 'ok');
+      }
+      const { error } = await supabase.from('precos_carne').delete().in('id', expiredIds);
+      if (error) return setMsg('master-msg', `Erro ao limpar: ${error.message}`, 'err');
+      setMsg('master-msg', `${expiredIds.length} oferta(s) expirada(s) removida(s).`, 'ok');
+      await loadOffers();
+    });
+
+    $('btn-signup').addEventListener('click', async () => {
+      const nome = $('auth-nome').value.trim();
+      const email = $('auth-email').value.trim();
+      const password = $('auth-senha').value;
+      if (!email || !password) {
+        return setMsg('auth-msg', 'Preencha e-mail e senha.', 'err');
+      }
+      setMsg('auth-msg', 'Criando conta...');
+      try {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { nome },
+            emailRedirectTo: APP_REDIRECT_URL
+          }
+        });
+        if (error) return setMsg('auth-msg', error.message, 'err');
+        setMsg('auth-msg', 'Conta criada. Verifica o e-mail para confirmar.', 'ok');
+      } catch (err) {
+        setMsg('auth-msg', `Falha ao criar conta: ${err?.message || err}`, 'err');
+      }
+    });
+
+    $('btn-login').addEventListener('click', async () => {
+      const email = $('auth-email').value.trim();
+      const password = $('auth-senha').value;
+      if (!email || !password) {
+        return setMsg('auth-msg', 'Preencha e-mail e senha.', 'err');
+      }
+      setMsg('auth-msg', 'Entrando...');
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) return setMsg('auth-msg', error.message, 'err');
+        if (data?.session) {
+          await syncSession(data.session);
+          await loadOffers();
+        }
+        setMsg('auth-msg', 'Sessão iniciada.', 'ok');
+      } catch (err) {
+        setMsg('auth-msg', `Falha ao entrar: ${err?.message || err}`, 'err');
+      }
+    });
+
+    $('btn-logout').addEventListener('click', async () => {
+      try {
+        await supabase.auth.signOut();
+        setMsg('auth-msg', 'Sessão encerrada.', 'ok');
+      } catch (err) {
+        setMsg('auth-msg', `Falha ao sair: ${err?.message || err}`, 'err');
+      }
+    });
+
+    $('btn-refresh').addEventListener('click', loadOffers);
+    $('filtro-uf').addEventListener('input', renderOffers);
+    $('filtro-especie').addEventListener('change', renderOffers);
+    window.addEventListener('online', updateNetBadge);
+    window.addEventListener('offline', updateNetBadge);
+
+    populateCortes();
+    updateNetBadge();
+
+    async function syncSession(session) {
+      state.user = session?.user || null;
+      try {
+        await loadProfile(state.user?.id);
+      } catch (err) {
+        console.error('loadProfile:', err);
+        state.profile = null;
+        if (state.user) {
+          setMsg('auth-msg', `Aviso ao carregar perfil: ${err?.message || err}`, 'err');
+        }
+      }
+      renderAuth();
+      try {
+        await loadUsersForPerms();
+      } catch (err) {
+        console.error('loadUsersForPerms:', err);
+      }
+      renderOffers();
+    }
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      queueMicrotask(() => {
+        syncSession(session).catch((err) => console.error(err));
+      });
+    });
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      await syncSession(session);
+      await loadOffers();
+    } catch (err) {
+      setMsg('auth-msg', `Falha ao iniciar sessão: ${err?.message || err}`, 'err');
+    }
+  </script>
+</body>
+</html>
