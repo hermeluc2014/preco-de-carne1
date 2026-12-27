@@ -115,6 +115,13 @@
       padding: 5px 10px;
       font-size: .8rem;
     }
+    button.edit-btn {
+      background: rgba(59,130,246,.16);
+      border-color: rgba(59,130,246,.45);
+      color: #93c5fd;
+      padding: 5px 10px;
+      font-size: .8rem;
+    }
     button.top-cta {
       padding: 7px 12px;
       border-radius: 999px;
@@ -136,12 +143,42 @@
     }
     .offer-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
     .offer-foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .price { font-size: 1.15rem; font-weight: 700; color: #86efac; }
+    .price { font-size: 1.15rem; font-weight: 700; color: #86efac; white-space: nowrap; }
     .stars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .star-btn { padding: 5px 9px; font-size: .82rem; }
     .msg { font-size: .88rem; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
     .msg.ok { color: #86efac; }
     .msg.err { color: #fca5a5; }
+
+    .user-perm-row {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .perm-checks { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .perm-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .85rem;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .perm-check input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .users-list { display: grid; gap: 8px; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -157,6 +194,7 @@
       <div class="badges">
         <button type="button" id="btn-top-cadastro" class="top-cta">Cadastre-se</button>
         <span id="badge-role" class="badge master" style="display:none;">MASTER</span>
+        <span id="badge-perms" class="badge ok" style="display:none;"></span>
         <span id="badge-net" class="badge">A verificar ligação</span>
         <span id="badge-gps" class="badge warn">GPS pendente</span>
       </div>
@@ -198,16 +236,27 @@
 
     <section id="master-panel" class="card" style="display:none;">
       <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-        <h2 style="margin:0;font-size:1rem;">Painel Master</h2>
+        <h2 style="margin:0;font-size:1rem;">Painel Master — Permissões parciais</h2>
         <span class="badge master">Acesso total de moderação</span>
       </div>
       <div class="sub">
-        Você pode excluir qualquer oferta (inclusive de outros usuários) e limpar registros expirados diretamente na lista.
+        Marque os quadrinhos para dar poder parcial a outros usuários (Consultar, Editar, Excluir ou os 3).
       </div>
       <div class="row" style="margin-top:10px;">
+        <button type="button" id="btn-load-users">Atualizar usuários</button>
         <button type="button" id="btn-clean-expired">Excluir expiradas visíveis</button>
       </div>
+      <div id="users-perm-list" class="users-list"></div>
       <div id="master-msg" class="msg"></div>
+    </section>
+
+    <section id="consult-panel" class="card" style="display:none;">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h2 style="margin:0;font-size:1rem;">Consultas (Usuários e Registros)</h2>
+        <span class="badge ok">Permissão: Consultar</span>
+      </div>
+      <div class="sub" id="consult-summary"></div>
+      <div id="consult-users-list" class="users-list"></div>
     </section>
 
     <section class="card grid-3">
@@ -317,9 +366,13 @@
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const state = { user: null, profile: null, gps: null, offers: [] };
+    const state = { user: null, profile: null, gps: null, offers: [], users: [] };
     const $ = (id) => document.getElementById(id);
+
     const isMaster = () => state.profile?.role === 'master';
+    const canConsult = () => isMaster() || state.profile?.can_consult === true;
+    const canEditAny = () => isMaster() || state.profile?.can_edit === true;
+    const canDeleteAny = () => isMaster() || state.profile?.can_delete === true;
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -352,23 +405,111 @@
       if (!userId) { state.profile = null; return; }
       const { data } = await supabase
         .from('perfis')
-        .select('id, nome, reputacao_media, total_avaliacoes, role')
+        .select('id, nome, reputacao_media, total_avaliacoes, role, can_consult, can_edit, can_delete')
         .eq('id', userId)
         .maybeSingle();
       state.profile = data || null;
     }
 
+    async function loadUsersForPerms() {
+      if (!canConsult()) {
+        state.users = [];
+        renderUsersPanels();
+        return;
+      }
+      const { data, error } = await supabase
+        .from('perfis')
+        .select('id, nome, role, can_consult, can_edit, can_delete, reputacao_media, total_avaliacoes')
+        .order('nome', { ascending: true });
+      if (error) {
+        if (isMaster()) setMsg('master-msg', `Erro ao carregar usuários: ${error.message}`, 'err');
+        return;
+      }
+      state.users = Array.isArray(data) ? data : [];
+      renderUsersPanels();
+    }
+
+    function renderUsersPanels() {
+      const master = isMaster();
+      const consult = canConsult();
+
+      if (master) {
+        $('users-perm-list').innerHTML = state.users.length
+          ? state.users.map((u) => {
+              const isRowMaster = u.role === 'master';
+              const disabledAttr = isRowMaster ? 'disabled' : '';
+              return `
+                <div class="user-perm-row" data-user-id="${escapeHtml(u.id)}">
+                  <div>
+                    <strong>${escapeHtml(u.nome || 'Sem nome')}</strong>
+                    <div class="sub">${isRowMaster ? 'MASTER (poder total)' : 'Usuário'} · ID: ${escapeHtml(String(u.id).slice(0, 8))}…</div>
+                  </div>
+                  <div class="perm-checks">
+                    <label class="perm-check">
+                      <input type="checkbox" data-perm="can_consult" ${u.can_consult || isRowMaster ? 'checked' : ''} ${disabledAttr} />
+                      Consultar
+                    </label>
+                    <label class="perm-check">
+                      <input type="checkbox" data-perm="can_edit" ${u.can_edit || isRowMaster ? 'checked' : ''} ${disabledAttr} />
+                      Editar
+                    </label>
+                    <label class="perm-check">
+                      <input type="checkbox" data-perm="can_delete" ${u.can_delete || isRowMaster ? 'checked' : ''} ${disabledAttr} />
+                      Excluir
+                    </label>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<div class="sub">Nenhum perfil encontrado.</div>';
+      }
+
+      if (consult && !master) {
+        const now = Date.now();
+        const expiredCount = state.offers.filter((o) => o.expira_em && new Date(o.expira_em).getTime() <= now).length;
+        $('consult-summary').textContent = `Perfis visíveis: ${state.users.length} · Ofertas carregadas: ${state.offers.length} · Expiradas: ${expiredCount}`;
+        $('consult-users-list').innerHTML = state.users.map((u) => `
+          <div class="user-perm-row">
+            <div>
+              <strong>${escapeHtml(u.nome || 'Sem nome')}</strong>
+              <div class="sub">Papel: ${escapeHtml(u.role || 'user')} · Reputação: ${Number(u.reputacao_media || 0).toFixed(1)}★ (${u.total_avaliacoes || 0})</div>
+            </div>
+            <div class="sub">
+              ${u.can_consult ? 'Consultar ' : ''}${u.can_edit ? 'Editar ' : ''}${u.can_delete ? 'Excluir' : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
     function renderAuth() {
       const loggedIn = Boolean(state.user);
       const master = isMaster();
+      const consult = canConsult();
+
       $('auth-logged-out').style.display = loggedIn ? 'none' : 'block';
       $('auth-logged-in').style.display = loggedIn ? 'block' : 'none';
       $('badge-role').style.display = master ? 'inline-flex' : 'none';
       $('master-panel').style.display = master ? 'block' : 'none';
+      $('consult-panel').style.display = (consult && !master) ? 'block' : 'none';
+
+      const permTags = [];
+      if (!master && state.profile) {
+        if (state.profile.can_consult) permTags.push('Consultar');
+        if (state.profile.can_edit) permTags.push('Editar');
+        if (state.profile.can_delete) permTags.push('Excluir');
+      }
+      if (permTags.length) {
+        $('badge-perms').textContent = `Poder: ${permTags.join(' · ')}`;
+        $('badge-perms').style.display = 'inline-flex';
+      } else {
+        $('badge-perms').style.display = 'none';
+      }
 
       if (loggedIn) {
         const nome = state.profile?.nome || state.user.user_metadata?.nome || state.user.email;
-        $('auth-user-label').textContent = `${nome} (${state.user.email})${master ? ' · MASTER' : ''}`;
+        const extra = master ? ' · MASTER' : (permTags.length ? ` · ${permTags.join('/')}` : '');
+        $('auth-user-label').textContent = `${nome} (${state.user.email})${extra}`;
         $('btn-top-cadastro').textContent = nome.split(' ')[0] || 'Minha conta';
       } else {
         $('btn-top-cadastro').textContent = 'Cadastre-se';
@@ -379,13 +520,13 @@
       const ufFilter = $('filtro-uf').value.trim().toUpperCase();
       const espFilter = $('filtro-especie').value;
       const now = Date.now();
-      const master = isMaster();
+      const showExpired = canConsult();
 
       const valid = state.offers.filter((o) => {
         const notExpired = !o.expira_em || new Date(o.expira_em).getTime() > now;
         const matchUf = !ufFilter || (o.uf || '').toUpperCase() === ufFilter;
         const matchEsp = !espFilter || (o.especie || '') === espFilter;
-        return (master || notExpired) && matchUf && matchEsp;
+        return (showExpired || notExpired) && matchUf && matchEsp;
       });
 
       const activeOnly = valid.filter((o) => !o.expira_em || new Date(o.expira_em).getTime() > now);
@@ -407,8 +548,10 @@
       }
 
       $('offers-list').innerHTML = valid.map((o) => {
+        const isOwner = Boolean(state.user && o.autor_id && o.autor_id === state.user.id);
         const canRate = state.user && o.autor_id && o.autor_id !== state.user.id;
-        const canDelete = master || (state.user && o.autor_id && o.autor_id === state.user.id);
+        const canEdit = canEditAny() || isOwner;
+        const canDelete = canDeleteAny() || isOwner;
         const isExpired = o.expira_em && new Date(o.expira_em).getTime() <= now;
 
         const buttons = [1, 2, 3, 4, 5].map((n) =>
@@ -418,9 +561,11 @@
         const localText = escapeHtml(o.local || 'Local não informado');
         const bairroText = o.bairro ? ` · ${escapeHtml(o.bairro)}` : '';
         const enderecoText = o.endereco ? escapeHtml(o.endereco) : 'Endereço não informado.';
-        const deleteBtn = canDelete
-          ? `<button type="button" class="danger" data-delete="${escapeHtml(o.id)}">Excluir</button>`
-          : '';
+
+        const actionBtns = [
+          canEdit ? `<button type="button" class="edit-btn" data-edit="${escapeHtml(o.id)}">Editar</button>` : '',
+          canDelete ? `<button type="button" class="danger" data-delete="${escapeHtml(o.id)}">Excluir</button>` : ''
+        ].filter(Boolean).join('');
 
         return `
           <article class="offer">
@@ -435,7 +580,7 @@
             </details>
             <div class="offer-foot">
               <div class="stars">${buttons}</div>
-              ${deleteBtn}
+              <div class="row">${actionBtns}</div>
             </div>
           </article>
         `;
@@ -450,11 +595,37 @@
         .limit(40);
       if (!error && Array.isArray(data)) state.offers = data;
       renderOffers();
+      if (canConsult() && !isMaster()) renderUsersPanels();
     }
 
+    $('users-perm-list').addEventListener('change', async (e) => {
+      if (!isMaster()) return;
+      const checkbox = e.target.closest('input[type="checkbox"][data-perm]');
+      if (!checkbox) return;
+      const row = checkbox.closest('.user-perm-row');
+      const userId = row?.dataset.userId;
+      const perm = checkbox.dataset.perm;
+      const value = checkbox.checked;
+      if (!userId || !perm) return;
+
+      const { error } = await supabase
+        .from('perfis')
+        .update({ [perm]: value })
+        .eq('id', userId);
+
+      if (error) {
+        checkbox.checked = !value;
+        return setMsg('master-msg', `Erro ao atualizar permissão: ${error.message}`, 'err');
+      }
+      const targetUser = state.users.find((u) => String(u.id) === String(userId));
+      if (targetUser) targetUser[perm] = value;
+      setMsg('master-msg', `Permissão ${perm} atualizada.`, 'ok');
+    });
+
+    $('btn-load-users').addEventListener('click', loadUsersForPerms);
+
     $('especie').addEventListener('change', populateCortes);
-    $('btn-top-cadastro').addEventListener('click', () => {
-      $('cadastro-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('btn-top-cadastro').addEventListener('click', () => {$('cadastro-usuario').scrollIntoView({ behavior: 'smooth', block: 'start' });
       if (!state.user) $('auth-nome').focus();
     });
 
@@ -470,15 +641,13 @@
           const inBrazil = latitude >= -34.5 && latitude <= 5.5 && longitude >= -74 && longitude <= -32;
           if (!inBrazil) {
             state.gps = null;
-            $('badge-gps').textContent = 'Fora do Brasil';
-            $('badge-gps').className = 'badge warn';
+            $('badge-gps').textContent = 'Fora do Brasil';$('badge-gps').className = 'badge warn';
             setMsg('offer-msg', 'Publicação permitida apenas dentro do Brasil.', 'err');
             return;
           }
           state.gps = { latitude, longitude };
           $('badge-gps').textContent = 'GPS ativo';
-          $('badge-gps').className = 'badge ok';
-          $('gps-info').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+          $('badge-gps').className = 'badge ok';$('gps-info').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
           setMsg('offer-msg', 'Localização confirmada.', 'ok');
         },
         () => setMsg('offer-msg', 'Permissão de GPS negada ou indisponível.', 'err'),
@@ -515,6 +684,42 @@
     });
 
     $('offers-list').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('button[data-edit]');
+      if (editBtn) {
+        if (!state.user) return setMsg('offer-msg', 'Entre na sua conta para editar.', 'err');
+        const ofertaId = editBtn.dataset.edit;
+        const oferta = state.offers.find((o) => String(o.id) === String(ofertaId));
+        if (!oferta) return;
+
+        const novoPrecoStr = prompt('Novo preço por kg (R$):', String(oferta.preco_kg ?? ''));
+        if (novoPrecoStr === null) return;
+        const novoPreco = Number(String(novoPrecoStr).replace(',', '.'));
+        if (Number.isNaN(novoPreco) || novoPreco <= 0) {
+          return setMsg('offer-msg', 'Preço inválido.', 'err');
+        }
+        const novoLocal = prompt('Estabelecimento:', oferta.local || '');
+        if (novoLocal === null) return;
+        const novoBairro = prompt('Bairro:', oferta.bairro || '');
+        if (novoBairro === null) return;
+        const novoEndereco = prompt('Endereço completo:', oferta.endereco || '');
+        if (novoEndereco === null) return;
+
+        const { error } = await supabase
+          .from('precos_carne')
+          .update({
+            preco_kg: novoPreco,
+            local: novoLocal.trim() || oferta.local,
+            bairro: novoBairro.trim() || oferta.bairro,
+            endereco: novoEndereco.trim() || null
+          })
+          .eq('id', ofertaId);
+
+        if (error) return setMsg('offer-msg', `Erro ao editar: ${error.message}`, 'err');
+        setMsg('offer-msg', 'Oferta atualizada.', 'ok');
+        await loadOffers();
+        return;
+      }
+
       const delBtn = e.target.closest('button[data-delete]');
       if (delBtn) {
         if (!state.user) return setMsg('offer-msg', 'Entre na sua conta para excluir.', 'err');
@@ -532,84 +737,4 @@
       const estrelas = Number(btn.dataset.stars);
       const ofertaId = btn.dataset.rate;
       if (!autorId || autorId === state.user.id) {
-        return setMsg('auth-msg', 'Não podes avaliar a tua própria oferta.', 'err');
-      }
-      const { error } = await supabase.from('avaliacoes_reputacao').insert({
-        avaliador_id: state.user.id,
-        avaliado_id: autorId,
-        oferta_id: ofertaId,
-        estrelas
-      });
-      if (error) return setMsg('auth-msg', `Erro ao avaliar: ${error.message}`, 'err');
-      setMsg('auth-msg', `Avaliação de ${estrelas}★ registada.`, 'ok');
-      await loadProfile(state.user.id);
-    });
-
-    $('btn-clean-expired').addEventListener('click', async () => {
-      if (!isMaster()) return;
-      const now = Date.now();
-      const expiredIds = state.offers
-        .filter((o) => o.expira_em && new Date(o.expira_em).getTime() <= now)
-        .map((o) => o.id);
-      if (!expiredIds.length) {
-        return setMsg('master-msg', 'Nenhuma oferta expirada na lista atual.', 'ok');
-      }
-      const { error } = await supabase.from('precos_carne').delete().in('id', expiredIds);
-      if (error) return setMsg('master-msg', `Erro ao limpar: ${error.message}`, 'err');
-      setMsg('master-msg', `${expiredIds.length} oferta(s) expirada(s) removida(s).`, 'ok');
-      await loadOffers();
-    });
-
-    $('btn-signup').addEventListener('click', async () => {
-      const nome = $('auth-nome').value.trim();
-      const email = $('auth-email').value.trim();
-      const password = $('auth-senha').value;
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { nome },
-          emailRedirectTo: APP_REDIRECT_URL
-        }
-      });
-      if (error) return setMsg('auth-msg', error.message, 'err');
-      setMsg('auth-msg', 'Conta criada. Verifica o e-mail para confirmar.', 'ok');
-    });
-
-    $('btn-login').addEventListener('click', async () => {
-      const email = $('auth-email').value.trim();
-      const password = $('auth-senha').value;
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return setMsg('auth-msg', error.message, 'err');
-      setMsg('auth-msg', 'Sessão iniciada.', 'ok');
-    });
-
-    $('btn-logout').addEventListener('click', async () => {
-      await supabase.auth.signOut();
-      setMsg('auth-msg', 'Sessão encerrada.', 'ok');
-    });
-
-    $('btn-refresh').addEventListener('click', loadOffers);
-    $('filtro-uf').addEventListener('input', renderOffers);
-    $('filtro-especie').addEventListener('change', renderOffers);
-    window.addEventListener('online', updateNetBadge);
-    window.addEventListener('offline', updateNetBadge);
-
-    populateCortes();
-    updateNetBadge();
-
-    supabase.auth.onAuthStateChange(async (_event, session) => {
-      state.user = session?.user || null;
-      await loadProfile(state.user?.id);
-      renderAuth();
-      renderOffers();
-    });
-
-    const { data: { session } } = await supabase.auth.getSession();
-    state.user = session?.user || null;
-    await loadProfile(state.user?.id);
-    renderAuth();
-    await loadOffers();
-  </script>
-</body>
-</html>
+        return setMsg('auth-msg', '
